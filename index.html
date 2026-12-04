@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Black Pearl</title>
+<meta name="theme-color" content="#07080c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Black Pearl">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* VOICE: ruhig, präzise, wie ein Bordbuch eines Black-Edition-Wagens
+   IDEA: das Serviceheft/Bordbuch des Autos – Einträge, Stempel, Summen
+   PICTURE: die schwarze Perle als Kostenring – das Donut-Diagramm ist das Herzstück
+   COLOUR and TYPE: Tiefschwarz, Perlweiß, irisierendes Türkis + Violett als Akzent; Systemschrift (offline)
+   LAYOUT: Kennzahlen oben, Ring + Legende, darunter Listen; Tab-Leiste unten am iPhone, oben am iPad/Desktop */
+:root{color-scheme:dark;--bg:#07080c;--bg2:#0e1118;--card:#121620;--line:#232a38;--ink:#eef1f6;--mut:#9aa3b5;--acc:#3fd8cb;--vio:#9b7bff;--bad:#ff7a6b;--ok:#6fd08c;--r:16px;
+--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;padding:0 var(--sr) 0 var(--sl)}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:rgba(7,8,12,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:calc(var(--st) + 10px) max(4vw,16px) 10px}
+.top-in{max-width:1180px;margin:auto;display:flex;align-items:center;gap:12px}
+.top img{width:40px;height:40px;border-radius:11px;flex:none}
+.brand b{display:block;font-size:19px;letter-spacing:.01em}
+.brand span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand{flex:1}
+nav.tabs{display:flex;gap:4px}
+nav.tabs a{color:var(--mut);text-decoration:none;padding:9px 14px;border-radius:12px;font-size:15px;display:flex;align-items:center;gap:7px;min-height:44px}
+nav.tabs a svg{width:20px;height:20px;flex:none}
+nav.tabs a.on{color:var(--ink);background:var(--card)}
+nav.tabs a.on svg{color:var(--acc)}
+@media(min-width:701px) and (max-width:1060px){nav.tabs a{flex-direction:column;gap:2px;font-size:12px;padding:5px 12px}.brand span{max-width:34vw}}
+@media(max-width:700px){
+ .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:#07080c}
+ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(10,12,17,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px calc(var(--sr) + 6px) calc(var(--sb) + 6px) calc(var(--sl) + 6px);justify-content:space-around}
+ nav.tabs a{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;flex:1;justify-content:center;background:none!important}
+ main{padding-bottom:calc(var(--sb) + 90px)!important}
+}
+main{max-width:1180px;margin:auto;padding:20px max(4vw,16px) 48px}
+/* iPhone quer: kompakte Kopfzeile mit Tabs oben statt unten */
+@media(orientation:landscape) and (max-height:500px){
+ .top{padding:calc(var(--st) + 6px) max(3vw,12px) 6px}.top img{width:30px;height:30px;border-radius:8px}.brand b{font-size:16px}.brand span{display:none}
+ nav.tabs{position:static;background:none;border:0;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;flex:none}
+ nav.tabs a{flex-direction:row;flex:none;font-size:13px;gap:6px;padding:6px 10px;min-height:40px}nav.tabs a.on{background:var(--card)!important}
+ main{padding:14px max(3vw,12px) 32px!important}
+}
+@media(orientation:landscape) and (max-height:500px) and (max-width:700px){nav.tabs a{font-size:0;gap:0;padding:8px 12px}nav.tabs a svg{width:22px;height:22px}}
+.view>.h2:first-child{margin-top:2px}.view{display:none}.view.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.grid{display:grid;gap:14px}
+.h2{font-size:22px;margin:28px 0 12px;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.mut{color:var(--mut)}.small{font-size:13px}
+.btn{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:10px 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:#3a4458}
+.btn.pri{background:linear-gradient(135deg,#3fd8cb,#7f8cff);color:#061014;border:0;font-weight:650}
+.btn.bad{color:var(--bad)}
+.btn svg{width:18px;height:18px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+<header class="top">
+ <div class="top-in">
+  <img src="icon-192.png" alt="">
+  <div class="brand"><b>Black Pearl</b><span id="sub">Familie Bojanic · Škoda Octavia 4x4</span></div>
+  <nav class="tabs" id="tabs">
+   <a href="#uebersicht" data-v="uebersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/></svg>Übersicht</a>
+   <a href="#kosten" data-v="kosten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Kosten</a>
+   <a href="#kilometer" data-v="kilometer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>Kilometer</a>
+   <a href="#finanzen" data-v="finanzen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 7a6 6 0 1 0 0 10"/><path d="M5 10h8M5 14h8"/></svg>Finanzen</a>
+   <a href="#mehr" data-v="mehr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Mehr</a>
+  </nav>
+ </div>
+</header>
+
+<main>
+<!-- ÜBERSICHT -->
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:700px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1100px){.hero{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.hero .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{container-type:inline-size;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.kpi .l{font-size:13px;color:var(--mut)}
+.kpi .v{font-size:clamp(20px,17cqi,32px);font-weight:700;letter-spacing:-.01em;margin-top:2px}
+.kpi .s{font-size:13px;color:var(--mut)}
+.kpi.big{grid-column:1/-1;background:radial-gradient(120% 140% at 0% 0%,#1a2333 0%,var(--card) 60%)}
+.kpi.big .v{font-size:clamp(30px,10cqi,50px);background:linear-gradient(90deg,#eef1f6,#9fe9e1 60%,#b9a5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pie{container-type:inline-size}
+.ring{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:18px;align-items:center}
+@container (max-width:470px){.ring{grid-template-columns:minmax(0,1fr)}.ring>div:first-child{width:min(100%,230px);margin:auto}}
+.ring svg{width:100%;height:auto;display:block}
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;padding:8px 12px;border-radius:9px;min-height:38px;cursor:pointer;color:var(--mut);font-size:14px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 0 #ffffff10 inset}
+.leg{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.leg li{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:10px;align-items:center;font-size:14px}.leg li span:nth-child(2){hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere;line-height:1.25}
+.leg i{width:12px;height:12px;border-radius:4px}
+.leg .p{color:var(--mut);width:3.6em;text-align:right}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:4em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:12px;border-radius:6px;background:var(--bg2);overflow:hidden;display:flex}
+.bar .t span{height:100%}
+.notes{display:grid;gap:8px}
+.note{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-size:15px}
+.note b{font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:none;background:var(--acc)}
+.dot.w{background:#e6c36a}.dot.r{background:var(--bad)}
+.quick{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.quick input{width:9em}
+</style>
+<section class="view" id="v-uebersicht">
+ <div class="hero">
+  <div class="kpis" id="kpis"></div>
+  <div class="card pie">
+   <div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <h2 style="font-size:20px">Wohin das Geld geht</h2>
+    <div class="seg" id="pieMode"><button data-m="all">Mit Fahrzeug</button><button data-m="run">Nur laufend</button></div>
+   </div>
+   <div class="ring"><div id="donut"></div><ul class="leg" id="legend"></ul></div>
+  </div>
+ </div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:14px;align-items:start">
+  <div class="card">
+   <h3 style="font-size:18px;margin-bottom:12px">Kilometerstand aktualisieren</h3>
+   <div class="quick"><input class="in" id="qkm" type="number" inputmode="numeric" placeholder="z. B. 21500"><button class="btn pri" id="qkmBtn">Speichern</button></div>
+   <p class="small mut" id="qkmInfo" style="margin:10px 0 0"></p>
+  </div>
+  <div class="card">
+   <h3 style="font-size:18px;margin-bottom:12px">Termine &amp; Hinweise</h3>
+   <div class="notes" id="notes"></div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <h3 style="font-size:18px;margin-bottom:14px">Kosten pro Jahr</h3>
+  <div class="bars" id="years"></div>
+ </div>
+ <div class="row" style="margin-top:18px">
+  <button class="btn pri" data-act="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Kosten eintragen</button>
+  <button class="btn" data-act="pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg>PDF-Statistik</button>
+  <button class="btn" data-act="csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>CSV für Excel</button>
+ </div>
+</section>
+
+<!-- KOSTEN -->
+<style>
+.filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+@media(max-width:600px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters .s1{grid-column:1/-1}}
+input[type=date].in,input[type=month].in{-webkit-appearance:none;appearance:none;display:block;text-align:left}.in::-webkit-date-and-time-value{text-align:left}
+.in{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;font-size:16px}
+select.in{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9aa3b5 50%),linear-gradient(135deg,#9aa3b5 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+.list{display:grid;gap:8px}
+.it{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 0;cursor:pointer;text-align:left;width:100%}
+.it:hover{border-color:#3a4458}
+.it .c{align-self:stretch;border-radius:0 4px 4px 0}
+.it .d{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .m{font-size:13px;color:var(--mut)}
+.it .a{font-weight:700;text-align:right}
+.it .a small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.sum{display:flex;justify-content:space-between;padding:12px 4px;color:var(--mut);font-size:15px}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:14px}
+</style>
+<section class="view" id="v-kosten">
+ <div class="h2"><span>Alle Kosten</span><button class="btn pri" data-act="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Neu</button></div>
+ <div class="filters">
+  <input class="in s1" id="fq" type="search" placeholder="Suchen (z. B. Inspektion)">
+  <select class="in" id="fc"></select>
+  <select class="in" id="fy"></select>
+ </div>
+ <div class="list" id="clist"></div>
+ <div class="sum"><span id="ccount"></span><b class="num" id="csum" style="color:var(--ink)"></b></div>
+</section>
+
+<!-- KILOMETER -->
+<section class="view" id="v-kilometer">
+ <div class="h2"><span>Kilometer</span><button class="btn pri" data-act="addkm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>km-Stand</button></div>
+ <div class="kpis" id="kmk"></div>
+ <div class="card" style="margin-top:14px"><h3 style="font-size:18px;margin-bottom:10px">Verlauf</h3><div id="kmchart" style="position:relative;height:220px"></div></div>
+ <div class="h2" style="font-size:18px"><span>Einträge</span></div>
+ <div class="list" id="kmlist"></div>
+</section>
+
+<!-- FINANZEN -->
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 0;font-size:15px;margin:0}.kv dd{padding-left:16px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.kv .tot{font-weight:700;border-top:1px solid var(--line);padding-top:8px}
+.prog{height:14px;border-radius:7px;background:var(--bg2);overflow:hidden;margin:14px 0 6px}
+.prog span{display:block;height:100%;background:linear-gradient(90deg,#3fd8cb,#9b7bff)}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form label{display:grid;gap:5px;font-size:14px;color:var(--mut)}
+.form .w{grid-column:1/-1}
+@media(max-width:420px){.form{grid-template-columns:minmax(0,1fr)}}
+.badge{display:inline-block;font-size:12px;padding:3px 9px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);color:var(--mut)}
+.badge.ok{color:var(--ok);border-color:#2b5a3a}
+</style>
+<section class="view" id="v-finanzen">
+ <div class="two" style="margin-top:4px">
+  <div class="card">
+   <h3 style="font-size:20px;margin-bottom:12px">Kauf</h3>
+   <dl class="kv" id="buy"></dl>
+  </div>
+  <div class="card">
+   <div class="row" style="justify-content:space-between"><h3 style="font-size:20px">Privatdarlehen</h3><span class="badge" id="loanBadge"></span></div>
+   <div class="prog"><span id="loanBar"></span></div>
+   <p class="small mut" id="loanTxt" style="margin:0 0 12px"></p>
+   <dl class="kv" id="loan"></dl>
+   <h4 style="margin:18px 0 8px;font-size:15px">Sondertilgungen</h4>
+   <div class="list" id="extraList"></div>
+   <div class="row" style="margin-top:10px"><input class="in" id="exAmt" type="number" inputmode="decimal" step="0.01" placeholder="Betrag €" style="flex:1 1 120px"><input class="in" id="exDate" type="date" style="flex:1 1 150px"><button class="btn" id="exAdd">Hinzufügen</button></div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <div class="row" style="justify-content:space-between;margin-bottom:12px"><h3 style="font-size:20px">Verkauf</h3><span class="badge" id="saleBadge"></span></div>
+  <p class="small mut" style="margin:0 0 14px">Bleibt offen, bis du verkaufst. Mit „Prognose“ kannst du einen erwarteten Preis durchrechnen.</p>
+  <div class="two">
+   <form class="form" id="saleForm">
+    <label class="w">Status<select class="in" name="status"><option value="open">Noch nicht verkauft</option><option value="plan">Prognose / Angebot</option><option value="sold">Verkauft</option></select></label>
+    <label>Datum<input class="in" name="date" type="date"></label>
+    <label>Kilometerstand<input class="in" name="km" type="number" inputmode="numeric"></label>
+    <label>Verkaufspreis €<input class="in" name="price" type="number" inputmode="decimal" step="0.01"></label>
+    <label>Käufer / Händler<input class="in" name="buyer"></label>
+    <label class="w">Notiz<input class="in" name="note"></label>
+    <div class="w"><button class="btn pri" type="submit">Verkauf speichern</button></div>
+   </form>
+   <dl class="kv" id="saleRes"></dl>
+  </div>
+ </div>
+</section>
+
+<!-- MEHR -->
+<section class="view" id="v-mehr">
+ <div class="two" style="margin-top:4px">
+  <div class="card">
+   <h3 style="font-size:20px;margin-bottom:14px">Fahrzeug</h3>
+   <form class="form" id="carForm">
+    <label class="w">Name<input class="in" name="name"></label>
+    <label class="w">Halter<input class="in" name="owner"></label>
+    <label class="w">Modell<input class="in" name="model"></label>
+    <label>Leistung (PS)<input class="in" name="ps" type="number"></label>
+    <label>Baujahr (Monat)<input class="in" name="built" type="month"></label>
+    <label>Erstzulassung<input class="in" name="ez" type="date"></label>
+    <label>Übergabe an uns<input class="in" name="handover" type="date"></label>
+    <label>km bei Übergabe<input class="in" name="startKm" type="number"></label>
+    <label>Kennzeichen<input class="in" name="plate"></label>
+    <label>Kaufpreis brutto €<input class="in" name="price" type="number" step="0.01"></label>
+    <label>Davon Darlehen €<input class="in" name="loan" type="number" step="0.01"></label>
+    <label>Monatsrate €<input class="in" name="rate" type="number" step="0.01"></label>
+    <label>Erste Rate am<input class="in" name="loanStart" type="date"></label>
+    <label class="w">Fahrzeugwert in der Statistik<select class="in" name="valueMode"><option value="loan">Eigener Anteil (nur Darlehen)</option><option value="price">Voller Kaufpreis (inkl. Geschenk)</option></select></label>
+    <label>HU/TÜV fällig<input class="in" name="hu" type="month"></label>
+    <label>Nächste Inspektion<input class="in" name="nextService" type="month"></label>
+    <label>…oder bei km<input class="in" name="nextServiceKm" type="number"></label>
+    <div class="w"><button class="btn pri" type="submit">Speichern</button></div>
+   </form>
+  </div>
+  <div class="grid" style="align-content:start">
+   <div class="card">
+    <h3 style="font-size:20px;margin-bottom:12px">Export</h3>
+    <div class="grid">
+     <button class="btn" data-act="pdf">PDF-Statistik erstellen</button>
+     <button class="btn" data-act="csv">CSV für Excel (Kosten)</button>
+     <button class="btn" data-act="csvkm">CSV für Excel (Kilometer)</button>
+    </div>
+   </div>
+   <div class="card">
+    <h3 style="font-size:20px;margin-bottom:8px">Datensicherung</h3>
+    <p class="small mut" style="margin:0 0 12px">Daten liegen auf diesem Gerät (IndexedDB, kein 5-MB-Limit). Sicherung ab und zu in „Dateien“/iCloud ablegen.</p>
+    <div class="grid">
+     <button class="btn" data-act="backup">Sicherung exportieren (.json)</button>
+     <label class="btn" style="cursor:pointer">Sicherung importieren<input type="file" id="imp" accept=".json,application/json" hidden></label>
+     <button class="btn bad" data-act="reset">Auf Excel-Stand zurücksetzen</button>
+    </div>
+    <p class="small mut" id="store" style="margin:12px 0 0"></p>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+
+<!-- DIALOGE -->
+<style>
+dialog{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}
+@media(orientation:landscape) and (max-height:500px){dialog{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 12px)}.dlg{padding:14px 18px;max-height:calc(100dvh - 12px)}.dlg h3{margin-bottom:10px}dialog .form{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}#toast{bottom:16px!important}}
+dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
+.dlg{padding:20px;overflow:auto;max-height:calc(100dvh - 40px)}
+.dlg h3{font-size:20px;margin-bottom:16px}
+.dlg .act{display:flex;gap:10px;justify-content:space-between;margin-top:18px;flex-wrap:wrap}
+.dlg .act div{display:flex;gap:10px;margin-left:auto}
+.hide,.chk.hide{display:none!important}
+.chk{display:flex!important;align-items:center;gap:10px;grid-template-columns:none!important;color:var(--ink)!important;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 96px);background:#1b2230;border:1px solid #33405a;padding:10px 14px;border-radius:14px;display:none;gap:12px;align-items:center;z-index:60;box-shadow:0 10px 30px #0008;max-width:calc(100vw - 24px)}
+#toast.on{display:flex}
+#toast button{background:none;border:0;color:var(--acc);font-weight:700;cursor:pointer;min-height:36px}
+@media(min-width:701px){#toast{bottom:28px}}
+</style>
+<dialog id="dCost"><form class="dlg" id="costForm" method="dialog">
+ <h3 id="costTitle">Kosten eintragen</h3>
+ <div class="form">
+  <label class="w">Kategorie<select class="in" name="cat" id="catSel"></select></label>
+  <label class="w">Beschreibung<input class="in" name="desc" required placeholder="z. B. 2. Inspektion"></label>
+  <label>Datum<input class="in" name="date" type="date" required></label>
+  <label>Betrag €<input class="in" name="amount" type="number" inputmode="decimal" step="0.01" min="0" required></label>
+  <label class="w">Kilometerstand (optional)<input class="in" name="km" type="number" inputmode="numeric"></label>
+  <label class="fl">Liter (optional)<input class="in" name="liters" type="number" inputmode="decimal" step="0.01"></label>
+  <label class="fl chk"><input type="checkbox" name="full" checked> Vollgetankt</label>
+  <label class="pr">Gilt von<input class="in" name="from" type="date"></label>
+  <label class="pr">Gilt bis<input class="in" name="to" type="date"></label>
+  <label class="w wa chk"><input type="checkbox" name="warranty"> Über Garantie/Kulanz (Betrag 0 möglich)</label>
+  <label class="w">Notiz<input class="in" name="note"></label>
+ </div>
+ <div class="act"><button class="btn bad" type="button" id="costDel">Löschen</button><div><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" type="submit">Speichern</button></div></div>
+</form></dialog>
+<dialog id="dKm"><form class="dlg" id="kmForm" method="dialog">
+ <h3>Kilometerstand</h3>
+ <div class="form">
+  <label>Datum<input class="in" name="date" type="date" required></label>
+  <label>km-Stand<input class="in" name="km" type="number" inputmode="numeric" required></label>
+  <label class="w">Notiz<input class="in" name="note" placeholder="z. B. Urlaub Serbien"></label>
+ </div>
+ <div class="act"><button class="btn bad" type="button" id="kmDel">Löschen</button><div><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" type="submit">Speichern</button></div></div>
+</form></dialog>
+<dialog id="dAsk"><div class="dlg"><h3 id="askT"></h3><p class="mut" id="askM" style="margin:0"></p><div class="act"><div><button class="btn" id="askNo">Abbrechen</button><button class="btn pri" id="askYes">OK</button></div></div></div></dialog>
+<div id="toast" role="status"><span id="toastT"></span><button id="toastU" class="hide">Rückgängig</button></div>
+
+<script>
+{
+/* ================= Grunddaten ================= */
+const CATS={
+ wartung:{n:'Wartung & Inspektion',c:'#3fd8cb',t:'b'},
+ reparatur:{n:'Reparatur / Mängel',c:'#ff7a6b',t:'b'},
+ reifen:{n:'Reifen & Räder',c:'#5aa9ff',t:'b'},
+ versicherung:{n:'Versicherung',c:'#9b7bff',t:'b',p:1},
+ steuer:{n:'Kfz-Steuer',c:'#e6c36a',t:'b',p:1},
+ kraftstoff:{n:'Kraftstoff',c:'#6fd08c',t:'b'},
+ pflege:{n:'Pflege & Wäsche',c:'#7fe3f0',t:'b'},
+ extras:{n:'Ausstattung & Zubehör',c:'#e87bd6',t:'i'},
+ garantie:{n:'Garantieverlängerung',c:'#c7ccd6',t:'i',p:1},
+ sonstiges:{n:'Sonstiges (Parken, Maut …)',c:'#7d8799',t:'b'}
+};
+const CAR_C='#3a4458';
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const C=(d,km,cat,desc,amount,x)=>Object.assign({id:uid(),date:d,km:km||null,cat,desc,amount},x||{});
+const SEED=()=>({v:1,
+ car:{name:'Black Pearl',owner:'Familie Bojanic',model:'Škoda Octavia 4x4 Black Edition',ps:190,built:'2023-12',ez:'2025-02-26',handover:'2025-06-06',startKm:6252,plate:'OF-SL 369',
+  price:33500,loan:20000,rate:275,loanStart:'2025-07-01',valueMode:'loan',hu:'2028-02',nextService:'',nextServiceKm:''},
+ costs:[
+  C('2025-06-06',6252,'reifen','Komplettreifen Winter',1250),
+  C('2025-06-06',6252,'garantie','Garantieverlängerung Premium (5 Jahre)',1471.46,{from:'2025-05-23',to:'2030-02-25'}),
+  C('2025-06-06',6252,'extras','Ambiente-Paket',49),
+  C('2025-06-06',6252,'extras','Infotainment (1. Jahr)',49),
+  C('2025-06-06',6252,'extras','Lichtassistent',200),
+  C('2025-06-06',6252,'extras','Verkehrszeichenerkennung',79),
+  C('2025-06-06',6252,'extras','Querträger Dachbox',189),
+  C('2025-06-06',6252,'extras','Allwetterschutz',89),
+  C('2025-06-06',6252,'extras','Hundegitter',199),
+  C('2025-06-01',null,'versicherung','Vollkasko + Haftpflicht 2025/26',1089,{from:'2025-06-01',to:'2026-06-01'}),
+  C('2025-06-06',null,'steuer','Kfz-Steuer 2025',100),
+  C('2025-10-02',11375,'reifen','Winterräder Montage',39),
+  C('2025-10-02',11375,'extras','Navigation',390),
+  C('2026-03-24',16724,'wartung','Öl + Filter, Innenraumfilter, 1. Inspektion',627.06),
+  C('2026-06-01',null,'versicherung','Vollkasko + Haftpflicht 2026/27',1078,{from:'2026-06-01',to:'2027-06-01'}),
+  C('2026-06-06',null,'steuer','Kfz-Steuer 2026',200)
+ ],
+ kms:[{id:uid(),date:'2025-06-06',km:6252,note:'Übergabe (Neuwagen)'},{id:uid(),date:'2025-10-02',km:11375,note:'Räderwechsel'},{id:uid(),date:'2026-03-24',km:16724,note:'1. Inspektion'}],
+ extra:[],
+ sale:{status:'open',date:'',km:'',price:'',buyer:'',note:''},
+ ui:{pie:'all'}
+});
+
+/* ================= Speicher (IndexedDB, Fallback localStorage) ================= */
+const DB={
+ db:null,
+ open(){return new Promise(res=>{try{const r=indexedDB.open('blackpearl',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;res(true)};r.onerror=()=>res(false)}catch(e){res(false)}})},
+ get(){return new Promise(res=>{if(!this.db){try{res(JSON.parse(localStorage.getItem('blackpearl')||'null'))}catch(e){res(null)}return}
+  try{const q=this.db.transaction('kv').objectStore('kv').get('state');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})},
+ put(s){return new Promise(res=>{const j=JSON.parse(JSON.stringify(s));if(!this.db){try{localStorage.setItem('blackpearl',JSON.stringify(j))}catch(e){}res();return}
+  try{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').put(j,'state');t.oncomplete=()=>res();t.onerror=()=>res()}catch(e){res()}})}
+};
+let S=null,saveT=null;
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>DB.put(S),150)};
+
+/* ================= Hilfen ================= */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fE=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
+const eur=v=>fE.format(+v||0);
+const n0=v=>new Intl.NumberFormat('de-DE',{maximumFractionDigits:0}).format(+v||0);
+const n2=(v,d=2)=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}).format(+v||0);
+const pd=s=>{if(!s)return null;const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const fd=s=>{const d=pd(s);return d?d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):'–'};
+const fm=s=>{const d=pd(s);return d?d.toLocaleDateString('de-DE',{month:'2-digit',year:'numeric'}):'–'};
+const DAY=864e5,MON=30.436875*DAY;
+
+/* ================= Berechnung („Backend“) ================= */
+function share(c,asOf){ // verbrauchter Anteil eines Betrags bis Stichtag
+ const d=pd(c.date);if(d>asOf)return 0;
+ if(c.from&&c.to){const a=pd(c.from),b=pd(c.to);if(b<=a)return c.amount;const f=Math.min(1,Math.max(0,(asOf-a)/(b-a)));return c.amount*f}
+ return +c.amount||0;
+}
+function calc(){
+ const car=S.car,t=today(),sold=S.sale.status==='sold'&&S.sale.price!=='';
+ const asOf=sold&&S.sale.date?pd(S.sale.date):t;
+ const costs=S.costs;
+ const byCat={};let run=0,runB=0,runI=0,consB=0,consAll=0;
+ for(const c of costs){const a=+c.amount||0;byCat[c.cat]=(byCat[c.cat]||0)+a;run+=a;
+  if(CATS[c.cat]?.t==='i')runI+=a;else runB+=a;
+  const s=share(c,asOf);consAll+=s;if(CATS[c.cat]?.t!=='i')consB+=s}
+ const value=car.valueMode==='price'?+car.price:+car.loan;
+ const kmPts=[...S.kms.map(k=>({d:k.date,km:+k.km})),...costs.filter(c=>c.km).map(c=>({d:c.date,km:+c.km}))];
+ if(sold&&S.sale.km)kmPts.push({d:S.sale.date,km:+S.sale.km});
+ kmPts.sort((a,b)=>a.km-b.km);
+ const last=kmPts[kmPts.length-1]||{d:car.handover,km:+car.startKm};
+ const driven=Math.max(0,last.km-(+car.startKm||0));
+ const months=Math.max(0.5,(asOf-pd(car.handover))/MON);
+ const monthsKm=Math.max(0.5,(pd(last.d)-pd(car.handover))/MON);
+ // Darlehen
+ const ls=pd(car.loanStart);let nRates=0;
+ if(ls&&car.rate>0){let d=new Date(ls);while(d<=t&&nRates*car.rate<car.loan){nRates++;d=new Date(ls.getFullYear(),ls.getMonth()+nRates,ls.getDate())}}
+ const extraSum=S.extra.reduce((a,e)=>a+(pd(e.date)<=t?+e.amount:0),0);
+ const paid=Math.min(+car.loan,nRates*car.rate+extraSum),rest=Math.max(0,car.loan-paid);
+ const restRates=car.rate>0?Math.ceil(rest/car.rate-1e-9):0;
+ const payoff=ls?new Date(ls.getFullYear(),ls.getMonth()+nRates+restRates-1,ls.getDate()):null;
+ // Verbrauch
+ const fuel=costs.filter(c=>c.cat==='kraftstoff'&&c.liters&&c.km).sort((a,b)=>a.km-b.km);
+ let cons=null;if(fuel.length>1){const L=fuel.slice(1).reduce((a,c)=>a+(+c.liters),0),K=fuel[fuel.length-1].km-fuel[0].km;if(K>0)cons=L/K*100}
+ // Verkauf
+ const sp=S.sale.price!==''&&S.sale.price!=null?+S.sale.price:null;
+ const full=run+value;
+ return {byCat,run,runB,runI,consB,consAll,value,full,last,driven,months,monthsKm,
+  perKmB:driven>0?consB/driven:0,perKmAll:driven>0?consAll/driven:0,perMonth:consAll/months,perMonthB:consB/months,
+  kmYear:driven/monthsKm*12,nRates,paid,rest,restRates,payoff:rest>0?payoff:null,extraSum,cons,sold,sp,
+  net:sp!=null?full-sp:null,loss:sp!=null?(+car.price)-sp:null,
+  perKmTotal:sp!=null&&driven>0?(full-sp)/driven:null,perMonthTotal:sp!=null?(full-sp)/months:null};
+}
+function pieData(mode,R){
+ const arr=Object.entries(R.byCat).filter(([,v])=>v>0).map(([k,v])=>({k,n:CATS[k]?.n||k,c:CATS[k]?.c||'#888',v}));
+ if(mode==='all'&&R.value>0)arr.push({k:'car',n:S.car.valueMode==='price'?'Fahrzeug (Kaufpreis)':'Fahrzeug (Darlehen)',c:CAR_C,v:R.value});
+ arr.sort((a,b)=>b.v-a.v);const tot=arr.reduce((a,x)=>a+x.v,0);arr.forEach(x=>x.p=tot?x.v/tot*100:0);return {arr,tot};
+}
+
+/* ================= Ansichten ================= */
+function donutSVG(arr,tot,label){
+ const R=90,r=60,cx=110,cy=110;let a0=-Math.PI/2,out='';
+ if(!arr.length)return `<svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="75" fill="none" stroke="#232a38" stroke-width="30"/></svg>`;
+ for(const x of arr){const a1=a0+x.v/tot*Math.PI*2-1e-6,big=a1-a0>Math.PI?1:0;
+  const p=(rr,a)=>`${(cx+rr*Math.cos(a)).toFixed(2)},${(cy+rr*Math.sin(a)).toFixed(2)}`;
+  out+=arr.length===1?`<circle cx="110" cy="110" r="75" fill="none" stroke="${x.c}" stroke-width="30"/>`:
+   `<path d="M${p(R,a0)}A${R},${R} 0 ${big} 1 ${p(R,a1)}L${p(r,a1)}A${r},${r} 0 ${big} 0 ${p(r,a0)}Z" fill="${x.c}" stroke="#121620" stroke-width="1.5"><title>${esc(x.n)}: ${n2(x.p,1)} %</title></path>`;a0=a1}
+ return `<svg viewBox="0 0 220 220" role="img" aria-label="Kostenverteilung"><defs><radialGradient id="pg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#4b5366"/><stop offset=".5" stop-color="#151a24"/><stop offset="1" stop-color="#05060a"/></radialGradient></defs>${out}<circle cx="110" cy="110" r="56" fill="url(#pg)"/><ellipse cx="88" cy="76" rx="11" ry="6" fill="#fff" opacity=".14" transform="rotate(-30 88 76)"/><text x="110" y="106" text-anchor="middle" fill="#9aa3b5" font-size="11">${esc(label)}</text><text x="110" y="126" text-anchor="middle" fill="#eef1f6" font-size="16" font-weight="700">${esc(eur(tot).replace(/,\d\d\s/,' '))}</text></svg>`;
+}
+function renderOverview(R){
+ const c=S.car;
+ $('#sub').textContent=`${c.owner} · ${c.model} · ${c.ps} PS`;
+ const k=[
+  {big:1,l:'Gesamtkosten bisher'+(c.valueMode==='price'?' (inkl. voller Kaufpreis)':' (inkl. Darlehensanteil)'),v:eur(R.full),s:`Fahrzeug ${eur(R.value)} + laufende Kosten ${eur(R.run)}`},
+  {l:'Kosten pro km',v:eur(R.perKmB).replace(/\s/,' '),s:`Betrieb, auf ${n0(R.driven)} gefahrene km`},
+  {l:'Kosten pro Monat',v:eur(R.perMonth),s:`seit Übergabe · ${n2(R.months,1)} Monate`},
+  {l:'Laufende Kosten',v:eur(R.run),s:`davon Zubehör/Garantie ${eur(R.runI)}`},
+  {l:'Darlehen offen',v:eur(R.rest),s:R.rest>0?`${R.restRates} Raten à ${eur(c.rate)}`:'komplett getilgt'}
+ ];
+ if(R.sp!=null)k.push({l:R.sold?'Netto-Kosten pro km (nach Verkauf)':'Netto-Kosten pro km (Prognose)',v:eur(R.perKmTotal),s:`inkl. Wertverlust ${eur(R.loss)}`});
+ $('#kpis').innerHTML=k.map(x=>`<div class="kpi${x.big?' big':''}"><div class="l">${esc(x.l)}</div><div class="v num">${esc(x.v)}</div><div class="s">${esc(x.s)}</div></div>`).join('');
+ const mode=S.ui.pie||'all';$$('#pieMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+ const {arr,tot}=pieData(mode,R);
+ $('#donut').innerHTML=donutSVG(arr,tot,mode==='all'?'Gesamt':'Laufend');
+ $('#legend').innerHTML=arr.map(x=>`<li><i style="background:${x.c}"></i><span>${esc(x.n)}</span><span class="num">${esc(eur(x.v))}</span><span class="p num">${n2(x.p,1)} %</span></li>`).join('');
+ $('#qkmInfo').textContent=`Letzter bekannter Stand: ${n0(R.last.km)} km am ${fd(R.last.d)}. Je aktueller, desto genauer der km-Preis.`;
+ // Jahre
+ const ys={};for(const x of S.costs){const y=x.date.slice(0,4);(ys[y]=ys[y]||{});ys[y][x.cat]=(ys[y][x.cat]||0)+(+x.amount)}
+ const yl=Object.keys(ys).sort(),mx=Math.max(1,...yl.map(y=>Object.values(ys[y]).reduce((a,b)=>a+b,0)));
+ $('#years').innerHTML=yl.length?yl.map(y=>{const tot=Object.values(ys[y]).reduce((a,b)=>a+b,0);
+  return `<div class="bar"><b>${esc(y)}</b><div class="t" style="width:${tot/mx*100}%">${Object.entries(ys[y]).map(([k,v])=>`<span title="${esc(CATS[k]?.n)}" style="width:${v/tot*100}%;background:${CATS[k]?.c}"></span>`).join('')}</div><span class="num">${esc(eur(tot))}</span></div>`}).join(''):'<div class="empty">Noch keine Kosten</div>';
+ // Hinweise
+ const t=today(),N=[];
+ const due=(s,txt,days=90)=>{const d=pd(s);if(!d)return;const diff=(d-t)/DAY;N.push({o:diff,cls:diff<0?'r':diff<days?'w':'',h:txt,s:(diff<0?'überfällig seit ':'')+(s.length===7?fm(s):fd(s))})};
+ if(c.hu)due(c.hu,'HU / TÜV',120);
+ const ins=S.costs.filter(x=>x.cat==='versicherung'&&x.to).sort((a,b)=>a.to<b.to?1:-1)[0];if(ins)due(ins.to,'Versicherung läuft bis',60);
+ const g=S.costs.find(x=>x.cat==='garantie'&&x.to);if(g)due(g.to,'Garantieverlängerung endet (rechtzeitig kündigen)',150);
+ if(c.nextService)due(c.nextService,'Nächste Inspektion',60);
+ if(c.nextServiceKm){const left=c.nextServiceKm-R.last.km;N.push({o:left/40,cls:left<0?'r':left<2000?'w':'',h:'Inspektion bei '+n0(c.nextServiceKm)+' km',s:left<0?'überschritten':'noch ca. '+n0(left)+' km'})}
+ if(R.payoff)N.push({o:(R.payoff-t)/DAY,cls:'',h:'Darlehen voraussichtlich getilgt',s:fm(iso(R.payoff))});
+ if((t-pd(R.last.d))/DAY>45)N.push({o:-1,cls:'w',h:'Kilometerstand eintragen',s:'letzter Eintrag am '+fd(R.last.d)});
+ N.sort((a,b)=>a.o-b.o);
+ $('#notes').innerHTML=N.map(x=>`<div class="note"><span class="dot ${x.cls}"></span><div><b>${esc(x.h)}</b><div class="small mut">${esc(x.s)}</div></div></div>`).join('')||'<div class="mut small">Keine Termine hinterlegt.</div>';
+}
+function renderCosts(){
+ const fc=$('#fc'),fy=$('#fy');
+ if(!fc.options.length){fc.innerHTML='<option value="">Alle Kategorien</option>'+Object.entries(CATS).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('')}
+ const years=[...new Set(S.costs.map(c=>c.date.slice(0,4)))].sort().reverse(),cy=fy.value;
+ fy.innerHTML='<option value="">Alle Jahre</option>'+years.map(y=>`<option${y===cy?' selected':''}>${y}</option>`).join('');
+ const q=$('#fq').value.trim().toLowerCase();
+ const L=S.costs.filter(c=>(!fc.value||c.cat===fc.value)&&(!fy.value||c.date.startsWith(fy.value))&&(!q||(c.desc+' '+(c.note||'')+' '+CATS[c.cat]?.n).toLowerCase().includes(q)))
+  .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ $('#clist').innerHTML=L.length?L.map(c=>`<button class="it" data-id="${esc(c.id)}"><span class="c" style="background:${CATS[c.cat]?.c}"></span><span><span class="d" style="display:block">${esc(c.desc)}${c.warranty?' <span class="badge ok">Garantie</span>':''}</span><span class="m">${esc(fd(c.date))} · ${esc(CATS[c.cat]?.n||c.cat)}${c.km?' · '+n0(c.km)+' km':''}${c.from&&c.to?' · '+fm(c.from)+'–'+fm(c.to):''}</span></span><span class="a num">${esc(eur(c.amount))}${c.liters?`<small>${n2(c.liters)} l</small>`:''}</span></button>`).join(''):'<div class="empty">Keine Einträge gefunden</div>';
+ $('#ccount').textContent=`${L.length} Einträge`;$('#csum').textContent=eur(L.reduce((a,c)=>a+(+c.amount),0));
+}
+function renderKm(R){
+ $('#kmk').innerHTML=[
+  {l:'Aktueller Stand',v:n0(R.last.km)+' km',s:'am '+fd(R.last.d)},
+  {l:'Gefahren seit Übergabe',v:n0(R.driven)+' km',s:'ab '+n0(S.car.startKm)+' km'},
+  {l:'Hochrechnung pro Jahr',v:'≈ '+n0(R.kmYear)+' km',s:'aus bisherigem Verlauf'},
+  {l:'Ø Verbrauch',v:R.cons?n2(R.cons,1)+' l/100 km':'–',s:R.cons?'aus Tankeinträgen':'Tanken mit Liter + km eintragen'}
+ ].map(x=>`<div class="kpi"><div class="l">${esc(x.l)}</div><div class="v num" style="font-size:24px">${esc(x.v)}</div><div class="s">${esc(x.s)}</div></div>`).join('');
+ const L=[...S.kms].sort((a,b)=>a.date<b.date?1:-1);
+ $('#kmlist').innerHTML=L.map(k=>`<button class="it" data-km="${esc(k.id)}"><span class="c" style="background:var(--acc)"></span><span><span class="d" style="display:block">${n0(k.km)} km</span><span class="m">${esc(fd(k.date))}${k.note?' · '+esc(k.note):''}</span></span><span></span></button>`).join('')||'<div class="empty">Noch keine Einträge</div>';
+ drawKm();
+}
+function drawKm(){
+ const box=$('#kmchart');if(!box||!box.clientWidth)return;
+ const P=[{d:S.car.handover,km:+S.car.startKm},...S.kms.map(k=>({d:k.date,km:+k.km}))].sort((a,b)=>a.d<b.d?-1:1);
+ const W=box.clientWidth,H=box.clientHeight,pl=W<520?8:56,pr=12,pt=12,pb=26;
+ const t0=+pd(P[0].d),t1=Math.max(+pd(P[P.length-1].d),t0+DAY),k0=Math.min(...P.map(p=>p.km)),k1=Math.max(...P.map(p=>p.km),k0+1);
+ const X=d=>pl+(+pd(d)-t0)/(t1-t0)*(W-pl-pr),Y=k=>pt+(1-(k-k0)/(k1-k0))*(H-pt-pb);
+ const line=P.map((p,i)=>(i?'L':'M')+X(p.d).toFixed(1)+','+Y(p.km).toFixed(1)).join('');
+ let ticks='';if(W>=520)for(let i=0;i<=3;i++){const k=k0+(k1-k0)*i/3;ticks+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(k)}" y2="${Y(k)}" stroke="#232a38"/><text x="${pl-8}" y="${Y(k)+4}" text-anchor="end" fill="#9aa3b5" font-size="12">${n0(k)}</text>`}
+ box.innerHTML=`<svg width="${W}" height="${H}"><defs><linearGradient id="kg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3fd8cb" stop-opacity=".35"/><stop offset="1" stop-color="#3fd8cb" stop-opacity="0"/></linearGradient></defs>${ticks}<path d="${line}L${X(P[P.length-1].d)},${H-pb}L${X(P[0].d)},${H-pb}Z" fill="url(#kg)"/><path d="${line}" fill="none" stroke="#3fd8cb" stroke-width="2.5"/>${P.map(p=>`<circle cx="${X(p.d)}" cy="${Y(p.km)}" r="4" fill="#07080c" stroke="#3fd8cb" stroke-width="2"/>`).join('')}<text x="${pl}" y="${H-6}" fill="#9aa3b5" font-size="12">${fm(P[0].d)}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" fill="#9aa3b5" font-size="12">${fm(P[P.length-1].d)}</text></svg>`;
+}
+const kmRO=new ResizeObserver(()=>drawKm());kmRO.observe($('#kmchart'));
+function renderFin(R){
+ const c=S.car,gift=Math.max(0,c.price-c.loan);
+ $('#buy').innerHTML=`<dt>Kaufpreis brutto</dt><dd>${eur(c.price)}</dd><dt>Privatdarlehen (Familie)</dt><dd>${eur(c.loan)}</dd><dt>Geschenkt bekommen</dt><dd>${eur(gift)}</dd><dt>In Statistik als Fahrzeugwert</dt><dd>${eur(R.value)}</dd><dt>Übergabe</dt><dd>${fd(c.handover)} · ${n0(c.startKm)} km</dd><dt>Erstzulassung / Baujahr</dt><dd>${fd(c.ez)} / ${fm(c.built+'-01')}</dd>`;
+ const pct=c.loan>0?R.paid/c.loan*100:100;
+ $('#loanBar').style.width=pct+'%';$('#loanBadge').textContent=n2(pct,0)+' % getilgt';$('#loanBadge').classList.toggle('ok',R.rest<=0);
+ $('#loanTxt').textContent=`Zinsfrei, ${eur(c.rate)} monatlich ab ${fd(c.loanStart)}. Raten werden automatisch bis heute gezählt.`;
+ $('#loan').innerHTML=`<dt>Darlehen</dt><dd>${eur(c.loan)}</dd><dt>Gezahlte Raten</dt><dd>${R.nRates} × ${eur(c.rate)}</dd><dt>Sondertilgungen</dt><dd>${eur(R.extraSum)}</dd><dt class="tot">Restschuld</dt><dd class="tot">${eur(R.rest)}</dd><dt>Noch offene Raten</dt><dd>${R.restRates}</dd><dt>Voraussichtlich getilgt</dt><dd>${R.payoff?fm(iso(R.payoff)):'erledigt'}</dd>`;
+ $('#extraList').innerHTML=S.extra.map(e=>`<div class="note" style="justify-content:space-between;align-items:center"><span>${fd(e.date)} · <b class="num">${eur(e.amount)}</b></span><button class="btn bad" data-xdel="${esc(e.id)}" style="min-height:36px;padding:6px 10px">Entfernen</button></div>`).join('')||'<div class="small mut">Keine</div>';
+ const f=$('#saleForm');for(const k of ['status','date','km','price','buyer','note'])f.elements[k].value=S.sale[k]??'';
+ $('#saleBadge').textContent={open:'offen',plan:'Prognose',sold:'verkauft'}[S.sale.status];$('#saleBadge').classList.toggle('ok',S.sale.status==='sold');
+ $('#saleRes').innerHTML=R.sp==null?`<dt>Fahrzeugwert</dt><dd>${eur(R.value)}</dd><dt>Laufende Kosten</dt><dd>${eur(R.run)}</dd><dt class="tot">Gesamt bisher</dt><dd class="tot">${eur(R.full)}</dd><dt class="mut" style="grid-column:1/-1">Trage einen Preis ein, um Wertverlust und Vollkosten pro km zu sehen.</dt>`:
+  `<dt>Gesamtkosten</dt><dd>${eur(R.full)}</dd><dt>− Verkaufserlös</dt><dd>${eur(R.sp)}</dd><dt class="tot">Netto-Kosten des Autos</dt><dd class="tot">${eur(R.net)}</dd><dt>Wertverlust (Kaufpreis − Erlös)</dt><dd>${eur(R.loss)}</dd><dt>Netto-Kosten pro km</dt><dd>${eur(R.perKmTotal)}</dd><dt>Netto-Kosten pro Monat</dt><dd>${eur(R.perMonthTotal)}</dd>`;
+}
+function renderMore(){
+ const f=$('#carForm');for(const k in S.car)if(f.elements[k])f.elements[k].value=S.car[k]??'';
+ if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{$('#store').textContent=`Belegt ca. ${n2((e.usage||0)/1048576,2)} MB von ${n0((e.quota||0)/1048576)} MB verfügbar.`+(persisted?' Dauerhafter Speicher aktiv.':'')}).catch(()=>{});
+}
+let persisted=false;
+function render(){
+ const R=calc(),v=(location.hash||'#uebersicht').slice(1);
+ const view=['uebersicht','kosten','kilometer','finanzen','mehr'].includes(v)?v:'uebersicht';
+ $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+view));$$('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+ renderOverview(R);renderCosts();renderKm(R);renderFin(R);if(view==='mehr')renderMore();
+ return R;
+}
+
+/* ================= Dialoge & Eingaben ================= */
+const toast=(t,undo)=>{$('#toastT').textContent=t;const u=$('#toastU');u.classList.toggle('hide',!undo);u.onclick=()=>{undo&&undo();$('#toast').classList.remove('on')};$('#toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.remove('on'),undo?6000:2600)};
+const ask=(t,m)=>new Promise(res=>{$('#askT').textContent=t;$('#askM').textContent=m;const d=$('#dAsk');d.showModal();$('#askYes').onclick=()=>{d.close();res(true)};$('#askNo').onclick=()=>{d.close();res(false)}});
+$$('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+$('#catSel').innerHTML=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('');
+let editId=null;
+function syncCostForm(){const f=$('#costForm'),cat=f.elements.cat.value;
+ $$('#costForm .fl').forEach(e=>e.classList.toggle('hide',cat!=='kraftstoff'));
+ $$('#costForm .pr').forEach(e=>e.classList.toggle('hide',!CATS[cat].p));
+ $$('#costForm .wa').forEach(e=>e.classList.toggle('hide',!['reparatur','wartung'].includes(cat)));}
+$('#catSel').addEventListener('change',syncCostForm);
+function openCost(id){const f=$('#costForm');f.reset();editId=id||null;const c=id?S.costs.find(x=>x.id===id):null;
+ $('#costTitle').textContent=c?'Eintrag bearbeiten':'Kosten eintragen';$('#costDel').classList.toggle('hide',!c);
+ const v=c||{cat:'wartung',date:iso(today()),km:'',desc:'',amount:''};
+ for(const k of ['cat','date','km','desc','amount','from','to','liters','note'])f.elements[k].value=v[k]??'';
+ f.elements.warranty.checked=!!v.warranty;f.elements.full.checked=v.full!==false;syncCostForm();$('#dCost').showModal()}
+$('#costForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target,g=k=>f.elements[k].value;
+ const o={cat:g('cat'),date:g('date'),desc:g('desc').trim(),amount:Math.round(parseFloat(g('amount')||0)*100)/100,km:g('km')?parseInt(g('km')):null,note:g('note').trim()};
+ if(CATS[o.cat].p&&g('from')&&g('to')){o.from=g('from');o.to=g('to')}
+ if(o.cat==='kraftstoff'&&g('liters')){o.liters=parseFloat(g('liters'));o.full=f.elements.full.checked}
+ if(f.elements.warranty.checked)o.warranty=true;
+ if(editId){const i=S.costs.findIndex(x=>x.id===editId);S.costs[i]=Object.assign({id:editId},o)}else S.costs.push(Object.assign({id:uid()},o));
+ save();$('#dCost').close();render();toast(editId?'Gespeichert':'Kosten hinzugefügt – Statistik aktualisiert');});
+$('#costDel').addEventListener('click',()=>{const i=S.costs.findIndex(x=>x.id===editId);if(i<0)return;const [c]=S.costs.splice(i,1);save();$('#dCost').close();render();
+ toast('Eintrag gelöscht',()=>{S.costs.splice(i,0,c);save();render()})});
+let kmEdit=null;
+function openKm(id){const f=$('#kmForm');f.reset();kmEdit=id||null;const k=id?S.kms.find(x=>x.id===id):{date:iso(today()),km:'',note:''};
+ for(const x of ['date','km','note'])f.elements[x].value=k[x]??'';$('#kmDel').classList.toggle('hide',!id);$('#dKm').showModal()}
+$('#kmForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o={date:f.elements.date.value,km:parseInt(f.elements.km.value),note:f.elements.note.value.trim()};
+ if(!(o.km>=+S.car.startKm))return toast('km-Stand liegt unter dem Stand bei Übergabe ('+n0(S.car.startKm)+' km)');
+ if(kmEdit){const i=S.kms.findIndex(x=>x.id===kmEdit);S.kms[i]=Object.assign({id:kmEdit},o)}else S.kms.push(Object.assign({id:uid()},o));save();$('#dKm').close();render();toast('Kilometerstand gespeichert')});
+$('#kmDel').addEventListener('click',()=>{const i=S.kms.findIndex(x=>x.id===kmEdit);if(i<0)return;const [k]=S.kms.splice(i,1);save();$('#dKm').close();render();toast('Gelöscht',()=>{S.kms.splice(i,0,k);save();render()})});
+$('#qkmBtn').addEventListener('click',()=>{const v=parseInt($('#qkm').value);if(!(v>0))return toast('Bitte km-Stand eingeben');
+ const R=calc();if(v<R.last.km)return toast('Stand ist kleiner als der letzte ('+n0(R.last.km)+' km)');
+ const td=iso(today()),ex=S.kms.find(k=>k.date===td);if(ex)ex.km=v;else S.kms.push({id:uid(),date:td,km:v,note:''});$('#qkm').value='';save();render();toast('Kilometerstand aktualisiert')});
+document.addEventListener('click',e=>{
+ const it=e.target.closest('[data-id]');if(it)return openCost(it.dataset.id);
+ const km=e.target.closest('[data-km]');if(km)return openKm(km.dataset.km);
+ const xd=e.target.closest('[data-xdel]');if(xd){S.extra=S.extra.filter(x=>x.id!==xd.dataset.xdel);save();render();return}
+ const pm=e.target.closest('#pieMode button');if(pm){S.ui.pie=pm.dataset.m;save();render();return}
+ const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+ if(act==='add')openCost();else if(act==='addkm')openKm();else if(act==='pdf')makePDF();else if(act==='csv')csvCosts();else if(act==='csvkm')csvKm();else if(act==='backup')backup();
+ else if(act==='reset')ask('Auf Excel-Stand zurücksetzen?','Alle eigenen Einträge werden durch die Werte aus deiner Excel-Tabelle (Stand 04.12.2026) ersetzt. Vorher am besten eine Sicherung exportieren.').then(ok=>{if(ok){S=SEED();save();render();toast('Zurückgesetzt')}});
+});
+['#fq','#fc','#fy'].forEach(s=>$(s).addEventListener('input',renderCosts));
+$('#exAdd').addEventListener('click',()=>{const a=parseFloat($('#exAmt').value),d=$('#exDate').value||iso(today());if(!(a>0))return toast('Betrag eingeben');S.extra.push({id:uid(),date:d,amount:a});$('#exAmt').value='';save();render();toast('Sondertilgung erfasst')});
+$('#saleForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target;for(const k of ['status','date','km','price','buyer','note'])S.sale[k]=f.elements[k].value;
+ if(S.sale.status==='open'){S.sale.price='';}save();render();toast('Verkaufsdaten gespeichert')});
+$('#carForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target;for(const k in S.car)if(f.elements[k]){const el=f.elements[k];S.car[k]=el.type==='number'?(el.value===''?'':parseFloat(el.value)):el.value}
+ save();render();renderMore();toast('Fahrzeugdaten gespeichert')});
+$('#imp').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const j=JSON.parse(await file.text());if(!j.car||!Array.isArray(j.costs))throw 0;
+ if(await ask('Sicherung einspielen?',`${j.costs.length} Kosteneinträge aus „${file.name}“ ersetzen die aktuellen Daten.`)){S=Object.assign(SEED(),j);S.car=Object.assign(SEED().car,j.car);S.sale=Object.assign(SEED().sale,j.sale||{});S.extra=j.extra||[];S.kms=j.kms||[];save();render();toast('Sicherung eingespielt')}}catch(err){toast('Datei ist keine gültige Sicherung')}e.target.value=''});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+/* ================= Export ================= */
+const stamp=()=>iso(today());
+let dlNS;async function dlCap(){if(dlNS!==undefined)return dlNS;try{dlNS=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){dlNS=null}return dlNS}
+async function deliver(blob,name){
+ const dl=await dlCap();
+ if(dl){try{await dl.save({filename:name,data:blob});return}catch(e){try{await dl.save({filename:name,data:new Uint8Array(await blob.arrayBuffer())});return}catch(e2){return toast('Speichern abgebrochen')}}}
+ const file=new File([blob],name,{type:blob.type});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){await navigator.share({files:[file],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(name+' erstellt')}
+ catch(e){toast('Export hier nicht möglich – bitte in der installierten App nutzen')}
+}
+const csvCell=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+function csvCosts(){
+ const rows=[['Datum','Kilometerstand','Kategorie','Art','Beschreibung','Betrag (EUR)','Gilt von','Gilt bis','Liter','Garantie/Kulanz','Notiz']];
+ for(const c of [...S.costs].sort((a,b)=>a.date<b.date?-1:1))rows.push([fd(c.date),c.km??'',CATS[c.cat]?.n,CATS[c.cat]?.t==='i'?'Anschaffung':'Betrieb',c.desc,n2(c.amount).replace(/\./g,''),c.from?fd(c.from):'',c.to?fd(c.to):'',c.liters?n2(c.liters):'',c.warranty?'ja':'',c.note||'']);
+ deliver(new Blob(['﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),`BlackPearl_Kosten_${stamp()}.csv`);
+}
+function csvKm(){
+ const rows=[['Datum','Kilometerstand','Notiz'],...[...S.kms].sort((a,b)=>a.date<b.date?-1:1).map(k=>[fd(k.date),k.km,k.note||''])];
+ deliver(new Blob(['﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),`BlackPearl_Kilometer_${stamp()}.csv`);
+}
+function backup(){deliver(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),`BlackPearl_Sicherung_${stamp()}.json`)}
+function loadJsPDF(){return new Promise((res,rej)=>{if(window.jspdf)return res(window.jspdf);
+ const add=(src,next)=>{const s=document.createElement('script');s.src=src;s.onload=()=>window.jspdf?res(window.jspdf):next();s.onerror=next;document.head.appendChild(s)};
+ add('jspdf.umd.min.js',()=>add('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js',()=>rej(new Error('jsPDF'))))})}
+function imgData(src,size){return new Promise(res=>{const i=new Image();i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(i,0,0,size,size);res(c.toDataURL('image/png'))}catch(e){res(null)}};i.onerror=()=>res(null);i.src=src})}
+function donutPNG(arr,tot){const s=600,c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');let a=-Math.PI/2;
+ for(const d of arr){const b=a+d.v/tot*Math.PI*2;x.beginPath();x.moveTo(s/2,s/2);x.arc(s/2,s/2,s*.47,a,b);x.closePath();x.fillStyle=d.c==='#3a4458'?'#2b3242':d.c;x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.stroke();a=b}
+ x.globalCompositeOperation='destination-out';x.beginPath();x.arc(s/2,s/2,s*.27,0,Math.PI*2);x.fill();return c.toDataURL('image/png')}
+async function makePDF(){
+ toast('PDF wird erstellt …');let J;try{J=await loadJsPDF()}catch(e){return toast('PDF-Modul konnte nicht geladen werden')}
+ const R=calc(),c=S.car,doc=new J.jsPDF({unit:'mm',format:'a4',compress:true}),W=210,M=14;
+ const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+ const ink=()=>doc.setTextColor(20,24,32),mut=()=>doc.setTextColor(110,118,135);
+ const icon=await imgData('icon-192.png',192);
+ const header=()=>{doc.setFillColor(9,11,17);doc.rect(0,0,W,30,'F');if(icon)doc.addImage(icon,'PNG',M,6,18,18,'bpicon','FAST');
+  doc.setTextColor(238,241,246);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(`${c.name} – Kostenstatistik`,M+23,14);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(170,178,195);doc.text(`${c.owner} · ${c.model} · ${c.ps} PS · Bj. ${fm(c.built+'-01')} · ${c.plate||''}`,M+23,20);
+  doc.text(`Stand ${fd(stamp())}`,M+23,25);doc.setFillColor(63,216,203);doc.rect(0,30,W,0.8,'F')};
+ header();let y=40;
+ // Kennzahlen
+ const K=[['Gesamtkosten bisher',eur(R.full)],['Laufende Kosten',eur(R.run)],['Fahrzeugwert ('+(c.valueMode==='price'?'Kaufpreis':'Darlehen')+')',eur(R.value)],
+  ['Kosten pro km (Betrieb)',eur(R.perKmB)],['Kosten pro Monat',eur(R.perMonth)],['Gefahrene km',n0(R.driven)+' km'],
+  ['Darlehen offen',eur(R.rest)],['Kilometerstand',n0(R.last.km)+' km'],[R.sp!=null?'Netto-Kosten pro km':'Ø km pro Jahr',R.sp!=null?eur(R.perKmTotal):'≈ '+n0(R.kmYear)+' km']];
+ const bw=(W-2*M-8)/3;K.forEach((k,i)=>{const bx=M+(i%3)*(bw+4),by=y+Math.floor(i/3)*19;doc.setFillColor(i===0?232:244,i===0?250:245,i===0?248:248);doc.roundedRect(bx,by,bw,16,2,2,'F');
+  mut();doc.setFontSize(8);doc.text(k[0],bx+4,by+5.5);ink();doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(k[1].replace('≈','ca.'),bx+4,by+12.5);doc.setFont('helvetica','normal')});
+ y+=62;
+ // zwei Kuchendiagramme
+ const pie=(mode,title,yy)=>{const {arr,tot}=pieData(mode,R);ink();doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(title,M,yy);doc.setFont('helvetica','normal');
+  if(!tot)return yy+10;doc.addImage(donutPNG(arr,tot),'PNG',M,yy+3,56,56,'pie_'+mode,'FAST');doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text(eur(tot),M+28,yy+32,{align:'center'});doc.setFont('helvetica','normal');
+  let ly=yy+8;const lx=M+64;doc.setFontSize(9);for(const d of arr){doc.setFillColor(...hex(d.c==='#3a4458'?'#2b3242':d.c));doc.roundedRect(lx,ly-3,3.5,3.5,0.8,0.8,'F');ink();doc.text(d.n,lx+6,ly);
+   doc.text(eur(d.v),W-M-22,ly,{align:'right'});mut();doc.text(n2(d.p,1)+' %',W-M,ly,{align:'right'});ly+=5.6}
+  return Math.max(yy+64,ly+4)};
+ y=pie('all','Anteile an den Gesamtkosten (inkl. Fahrzeug)',y);
+ y=pie('run','Anteile der laufenden Kosten (ohne Fahrzeug)',y+2);
+ // Seite 2: Liste
+ const foot=()=>{const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);mut();doc.setFontSize(8);doc.text(`${c.name} · ${c.owner}`,M,290);doc.text(`Seite ${i} von ${n}`,W-M,290,{align:'right'})}};
+ doc.addPage();header();y=42;ink();doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Alle Kosten',M,y);y+=6;
+ const cols=[[M,'Datum'],[M+22,'km'],[M+38,'Kategorie'],[M+82,'Beschreibung'],[W-M,'Betrag']];
+ const th=()=>{doc.setFillColor(9,11,17);doc.rect(M,y-4.5,W-2*M,7,'F');doc.setTextColor(238,241,246);doc.setFontSize(8.5);doc.setFont('helvetica','bold');
+  cols.forEach(([x,t],i)=>doc.text(t,i===4?x-2:(i===1?x+12:x+2),y,{align:i===4||i===1?'right':'left'}));doc.setFont('helvetica','normal');y+=7};
+ th();const L=[...S.costs].sort((a,b)=>a.date<b.date?-1:1);
+ L.forEach((r,i)=>{if(y>275){doc.addPage();header();y=42;th()}if(i%2){doc.setFillColor(245,246,249);doc.rect(M,y-4.3,W-2*M,6.4,'F')}ink();doc.setFontSize(8.5);
+  doc.setFillColor(...hex(CATS[r.cat]?.c||'#888'));doc.rect(M,y-4.3,1.2,6.4,'F');
+  doc.text(fd(r.date),M+2,y);doc.text(r.km?n0(r.km):'–',M+34,y,{align:'right'});doc.text(doc.splitTextToSize(CATS[r.cat]?.n||'',42)[0],M+40,y);
+  let d=r.desc+(r.warranty?' (Garantie)':'');const dl=doc.splitTextToSize(d,W-2*M-84-26);doc.text(dl[0]+(dl.length>1?' …':''),M+84,y);doc.text(eur(r.amount),W-M-2,y,{align:'right'});y+=6.4});
+ doc.setDrawColor(20,24,32);doc.line(M,y-3,W-M,y-3);doc.setFont('helvetica','bold');doc.text('Summe laufende Kosten',M+2,y+2);doc.text(eur(R.run),W-M-2,y+2,{align:'right'});doc.setFont('helvetica','normal');y+=12;
+ // Finanzierung & Verkauf
+ const block=(title,rows)=>{if(y+8+rows.length*6>280){doc.addPage();header();y=42}ink();doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(title,M,y);doc.setFont('helvetica','normal');y+=6;doc.setFontSize(9.5);
+  rows.forEach(([a,b,bold])=>{mut();doc.text(a,M,y);ink();if(bold)doc.setFont('helvetica','bold');doc.text(b,W-M,y,{align:'right'});doc.setFont('helvetica','normal');y+=6});y+=4};
+ block('Kauf & Finanzierung',[['Kaufpreis brutto',eur(c.price)],['Privatdarlehen (zinsfrei, '+eur(c.rate)+' / Monat)',eur(c.loan)],['Geschenkt',eur(Math.max(0,c.price-c.loan))],['Gezahlte Raten',R.nRates+' × '+eur(c.rate)],['Sondertilgungen',eur(R.extraSum)],['Restschuld',eur(R.rest),1],['Voraussichtlich getilgt',R.payoff?fm(iso(R.payoff)):'erledigt']]);
+ block('Verkauf',R.sp==null?[['Status','noch nicht verkauft']]:[['Status',R.sold?'verkauft am '+fd(S.sale.date):'Prognose'],['Verkaufspreis',eur(R.sp)],['Netto-Kosten des Autos',eur(R.net),1],['Wertverlust',eur(R.loss)],['Netto-Kosten pro km',eur(R.perKmTotal)],['Netto-Kosten pro Monat',eur(R.perMonthTotal)]]);
+ mut();doc.setFontSize(7.5);doc.text(doc.splitTextToSize('Kosten pro km und Monat: Versicherung, Steuer und Garantie werden anteilig bis zum Stichtag gerechnet; Zubehör und Garantieverlängerung zählen nicht zu den Betriebskosten pro km.',W-2*M),M,y);
+ foot();
+ deliver(doc.output('blob'),`BlackPearl_Statistik_${stamp()}.pdf`);
+}
+
+/* ================= Start ================= */
+(async()=>{
+ await DB.open();S=await DB.get();
+ if(!S||!S.car){S=SEED();await DB.put(S)}
+ S=Object.assign(SEED(),S);S.car=Object.assign(SEED().car,S.car);S.ui=S.ui||{pie:'all'};
+ try{if(navigator.storage&&navigator.storage.persist)persisted=await navigator.storage.persist()}catch(e){}
+ render();
+ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+ window.__bp={calc:()=>calc(),get S(){return S}};
+})();
+}
+</script>
+</body>
+</html>
