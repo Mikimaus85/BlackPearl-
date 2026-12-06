@@ -263,9 +263,11 @@ select.in{appearance:none;-webkit-appearance:none;background-image:linear-gradie
     <label>Monatsrate €<input class="in" name="rate" type="number" step="0.01"></label>
     <label>Erste Rate am<input class="in" name="loanStart" type="date"></label>
     <label class="w">Fahrzeugwert in der Statistik<select class="in" name="valueMode"><option value="loan">Eigener Anteil (nur Darlehen)</option><option value="price">Voller Kaufpreis (inkl. Geschenk)</option></select></label>
-    <label>HU/TÜV fällig<input class="in" name="hu" type="month"></label>
-    <label>Nächste Inspektion<input class="in" name="nextService" type="month"></label>
-    <label>…oder bei km<input class="in" name="nextServiceKm" type="number"></label>
+    <label>HU/TÜV fällig (leer = automatisch)<input class="in" name="hu" type="month"></label>
+    <label>Inspektion alle … Monate<input class="in" name="serviceMonths" type="number" inputmode="numeric"></label>
+    <label>…oder alle … km<input class="in" name="serviceKm" type="number" inputmode="numeric"></label>
+    <label>Nächste Inspektion (leer = automatisch)<input class="in" name="nextService" type="month"></label>
+    <label>…bei km (leer = automatisch)<input class="in" name="nextServiceKm" type="number"></label>
     <div class="w"><button class="btn pri" type="submit">Speichern</button></div>
    </form>
   </div>
@@ -314,7 +316,7 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
  <h3 id="costTitle">Kosten eintragen</h3>
  <div class="form">
   <label class="w">Kategorie<select class="in" name="cat" id="catSel"></select></label>
-  <label class="w">Beschreibung<input class="in" name="desc" required placeholder="z. B. 2. Inspektion"></label>
+  <label class="w">Beschreibung<input class="in" name="desc" required placeholder="z. B. 2. Inspektion" list="descList" autocomplete="off"></label><datalist id="descList"></datalist>
   <label>Datum<input class="in" name="date" type="date" required></label>
   <label>Betrag €<input class="in" name="amount" type="number" inputmode="decimal" step="0.01" min="0" required></label>
   <label class="w">Kilometerstand (optional)<input class="in" name="km" type="number" inputmode="numeric"></label>
@@ -359,7 +361,7 @@ const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const C=(d,km,cat,desc,amount,x)=>Object.assign({id:uid(),date:d,km:km||null,cat,desc,amount},x||{});
 const SEED=()=>({v:1,
  car:{name:'Black Pearl',owner:'Familie Bojanic',model:'Škoda Octavia 4x4 Black Edition',ps:190,built:'2023-12',ez:'2025-02-26',handover:'2025-06-06',startKm:6252,plate:'OF-SL 369',
-  price:33500,loan:20000,rate:275,loanStart:'2025-07-01',valueMode:'loan',hu:'2028-02',nextService:'',nextServiceKm:''},
+  price:33500,loan:20000,rate:275,loanStart:'2025-07-01',valueMode:'loan',hu:'',serviceMonths:12,serviceKm:15000,nextService:'',nextServiceKm:''},
  costs:[
   C('2025-06-06',6252,'reifen','Komplettreifen Winter',1250),
   C('2025-06-06',6252,'garantie','Garantieverlängerung Premium (5 Jahre)',1471.46,{from:'2025-05-23',to:'2030-02-25'}),
@@ -416,6 +418,39 @@ function share(c,asOf){ // verbrauchter Anteil eines Betrags bis Stichtag
  if(c.from&&c.to){const a=pd(c.from),b=pd(c.to);if(b<=a)return c.amount;const f=Math.min(1,Math.max(0,(asOf-a)/(b-a)));return c.amount*f}
  return +c.amount||0;
 }
+/* Alle km-Angaben an einer Stelle: km-Einträge, Kosten mit km, Verkauf, Übergabe */
+function kmReadings(){
+ const c=S.car,out=[{src:'start',id:'start',date:c.handover,km:+c.startKm,note:'Übergabe'}];
+ for(const k of S.kms)out.push({src:'km',id:k.id,date:k.date,km:+k.km,note:k.note||''});
+ for(const x of S.costs)if(x.km)out.push({src:'cost',id:x.id,date:x.date,km:+x.km,note:x.desc});
+ if(S.sale.status==='sold'&&S.sale.km&&S.sale.date)out.push({src:'sale',id:'sale',date:S.sale.date,km:+S.sale.km,note:'Verkauf'});
+ out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.km-b.km);
+ const seen=new Set();return out.filter(r=>{const k=r.date+'|'+r.km;if(seen.has(k))return false;seen.add(k);return true});
+}
+function kmCheck(date,km,skip){ // passt der Stand zeitlich zu den anderen Angaben?
+ if(!(km>0))return 'Bitte km-Stand eingeben';
+ if(km<+S.car.startKm)return 'Liegt unter dem Stand bei Übergabe ('+n0(S.car.startKm)+' km)';
+ for(const r of kmReadings()){if(skip&&r.id===skip)continue;
+  if(r.date<date&&r.km>km)return `Am ${fd(r.date)} waren es schon ${n0(r.km)} km`;
+  if(r.date>date&&r.km<km)return `Am ${fd(r.date)} waren es erst ${n0(r.km)} km`}
+ return null;
+}
+function setKm(date,km,note){const ex=S.kms.find(k=>k.date===date);if(ex){ex.km=km;if(note)ex.note=note}else S.kms.push({id:uid(),date,km,note:note||''})}
+function kmToday(R){const days=(today()-pd(R.last.d))/DAY;return days>3&&R.kmYear>0?Math.round(R.last.km+R.kmYear/365*days):null}
+function serviceDue(R){const c=S.car,ws=S.costs.filter(x=>x.cat==='wartung').sort((a,b)=>a.date<b.date?1:-1)[0];
+ const base=ws?{d:ws.date,km:+ws.km||null}:{d:c.ez||c.handover,km:+c.startKm};
+ let d=c.nextService||'',km=c.nextServiceKm||'',auto=false;
+ if(!d&&c.serviceMonths){const b=pd(base.d);d=iso(new Date(b.getFullYear(),b.getMonth()+(+c.serviceMonths),1)).slice(0,7);auto=true}
+ if(!km&&c.serviceKm&&base.km){km=base.km+(+c.serviceKm);auto=true}
+ return {d,km:km?+km:null,auto};
+}
+function huDue(){const c=S.car;if(c.hu)return {d:c.hu,auto:false};const ez=pd(c.ez);if(!ez)return null;
+ let d=new Date(ez.getFullYear(),ez.getMonth()+36,1);const t=today();while(d<new Date(t.getFullYear(),t.getMonth()-3,1))d=new Date(d.getFullYear(),d.getMonth()+24,1);return {d:iso(d).slice(0,7),auto:true}}
+function addYear(s){const d=pd(s);return iso(new Date(d.getFullYear()+1,d.getMonth(),d.getDate()))}
+function renewals(){const t=today(),out=[];
+ for(const cat of ['versicherung','steuer']){const L=S.costs.filter(x=>x.cat===cat).sort((a,b)=>a.date<b.date?1:-1);const last=L[0];if(!last)continue;
+  const next=last.to||addYear(last.date),diff=(pd(next)-t)/DAY;if(diff<=45)out.push({c:last,next,diff})}
+ return out}
 function calc(){
  const car=S.car,t=today(),sold=S.sale.status==='sold'&&S.sale.price!=='';
  const asOf=sold&&S.sale.date?pd(S.sale.date):t;
@@ -425,9 +460,7 @@ function calc(){
   if(CATS[c.cat]?.t==='i')runI+=a;else runB+=a;
   const s=share(c,asOf);consAll+=s;if(CATS[c.cat]?.t!=='i')consB+=s}
  const value=car.valueMode==='price'?+car.price:+car.loan;
- const kmPts=[...S.kms.map(k=>({d:k.date,km:+k.km})),...costs.filter(c=>c.km).map(c=>({d:c.date,km:+c.km}))];
- if(sold&&S.sale.km)kmPts.push({d:S.sale.date,km:+S.sale.km});
- kmPts.sort((a,b)=>a.km-b.km);
+  const kmPts=kmReadings().map(r=>({d:r.date,km:r.km})).sort((a,b)=>a.km-b.km||(a.d<b.d?-1:1));
  const last=kmPts[kmPts.length-1]||{d:car.handover,km:+car.startKm};
  const driven=Math.max(0,last.km-(+car.startKm||0));
  const months=Math.max(0.5,(asOf-pd(car.handover))/MON);
@@ -483,7 +516,8 @@ function renderOverview(R){
  const {arr,tot}=pieData(mode,R);
  $('#donut').innerHTML=donutSVG(arr,tot,mode==='all'?'Gesamt':'Laufend');
  $('#legend').innerHTML=arr.map(x=>`<li><i style="background:${x.c}"></i><span>${esc(x.n)}</span><span class="num">${esc(eur(x.v))}</span><span class="p num">${n2(x.p,1)} %</span></li>`).join('');
- $('#qkmInfo').textContent=`Letzter bekannter Stand: ${n0(R.last.km)} km am ${fd(R.last.d)}. Je aktueller, desto genauer der km-Preis.`;
+ const est=kmToday(R);$('#qkm').placeholder='aktuell '+n0(R.last.km);
+ $('#qkmInfo').textContent=`Aktueller Stand: ${n0(R.last.km)} km am ${fd(R.last.d)}${est?` · heute geschätzt ≈ ${n0(est)} km`:''}. Wird automatisch auch unter „Kilometer“ übernommen.`;
  // Jahre
  const ys={};for(const x of S.costs){const y=x.date.slice(0,4);(ys[y]=ys[y]||{});ys[y][x.cat]=(ys[y][x.cat]||0)+(+x.amount)}
  const yl=Object.keys(ys).sort(),mx=Math.max(1,...yl.map(y=>Object.values(ys[y]).reduce((a,b)=>a+b,0)));
@@ -491,16 +525,19 @@ function renderOverview(R){
   return `<div class="bar"><b>${esc(y)}</b><div class="t" style="width:${tot/mx*100}%">${Object.entries(ys[y]).map(([k,v])=>`<span title="${esc(CATS[k]?.n)}" style="width:${v/tot*100}%;background:${CATS[k]?.c}"></span>`).join('')}</div><span class="num">${esc(eur(tot))}</span></div>`}).join(''):'<div class="empty">Noch keine Kosten</div>';
  // Hinweise
  const t=today(),N=[];
- const due=(s,txt,days=90)=>{const d=pd(s);if(!d)return;const diff=(d-t)/DAY;N.push({o:diff,cls:diff<0?'r':diff<days?'w':'',h:txt,s:(diff<0?'überfällig seit ':'')+(s.length===7?fm(s):fd(s))})};
- if(c.hu)due(c.hu,'HU / TÜV',120);
+ const due=(s,txt,days=90,extra='')=>{const d=pd(s);if(!d)return;const diff=(d-t)/DAY;N.push({o:diff,cls:diff<0?'r':diff<days?'w':'',h:txt,s:(diff<0?'überfällig seit ':'')+(s.length===7?fm(s):fd(s))+extra})};
+ const hu=huDue();if(hu)due(hu.d,'HU / TÜV',120,hu.auto?' · automatisch aus Erstzulassung':'');
  const ins=S.costs.filter(x=>x.cat==='versicherung'&&x.to).sort((a,b)=>a.to<b.to?1:-1)[0];if(ins)due(ins.to,'Versicherung läuft bis',60);
  const g=S.costs.find(x=>x.cat==='garantie'&&x.to);if(g)due(g.to,'Garantieverlängerung endet (rechtzeitig kündigen)',150);
- if(c.nextService)due(c.nextService,'Nächste Inspektion',60);
- if(c.nextServiceKm){const left=c.nextServiceKm-R.last.km;N.push({o:left/40,cls:left<0?'r':left<2000?'w':'',h:'Inspektion bei '+n0(c.nextServiceKm)+' km',s:left<0?'überschritten':'noch ca. '+n0(left)+' km'})}
+ const sv=serviceDue(R);
+ if(sv.d||sv.km){const dd=sv.d?(pd(sv.d)-t)/DAY:1e9,left=sv.km?sv.km-(kmToday(R)||R.last.km):1e9,o=Math.min(dd,left/(Math.max(R.kmYear,1)/365));
+  N.push({o,cls:o<0?'r':o<60?'w':'',h:'Nächste Inspektion',s:[sv.d?fm(sv.d):'',sv.km?(left<0?'bei '+n0(sv.km)+' km – überschritten':'bei '+n0(sv.km)+' km (noch ca. '+n0(left)+' km)'):''].filter(Boolean).join(' oder ')+' – was zuerst kommt'+(sv.auto?' · automatisch aus letzter Wartung':'')})}
+ for(const r of renewals())N.push({o:r.diff,cls:r.diff<0?'r':'w',h:(r.c.cat==='versicherung'?'Versicherung':'Kfz-Steuer')+' für das Folgejahr eintragen',s:'fällig '+fd(r.next)+' · zuletzt '+eur(r.c.amount),btn:{t:'Übernehmen',a:'renew',id:r.c.id}});
+ const lb=S.ui.lastBackup;if(!lb||(t-pd(lb))/DAY>30)N.push({o:-0.5,cls:'w',h:'Datensicherung exportieren',s:lb?'letzte am '+fd(lb):'noch keine Sicherung',btn:{t:'Jetzt sichern',a:'backup'}});
  if(R.payoff)N.push({o:(R.payoff-t)/DAY,cls:'',h:'Darlehen voraussichtlich getilgt',s:fm(iso(R.payoff))});
  if((t-pd(R.last.d))/DAY>45)N.push({o:-1,cls:'w',h:'Kilometerstand eintragen',s:'letzter Eintrag am '+fd(R.last.d)});
  N.sort((a,b)=>a.o-b.o);
- $('#notes').innerHTML=N.map(x=>`<div class="note"><span class="dot ${x.cls}"></span><div><b>${esc(x.h)}</b><div class="small mut">${esc(x.s)}</div></div></div>`).join('')||'<div class="mut small">Keine Termine hinterlegt.</div>';
+ $('#notes').innerHTML=N.map(x=>`<div class="note"><span class="dot ${x.cls}"></span><div style="flex:1"><b>${esc(x.h)}</b><div class="small mut">${esc(x.s)}</div></div>${x.btn?`<button class="btn" style="min-height:38px;padding:6px 12px;flex:none" data-act="${x.btn.a}"${x.btn.id?` data-ref="${esc(x.btn.id)}"`:''}>${esc(x.btn.t)}</button>`:''}</div>`).join('')||'<div class="mut small">Keine Termine hinterlegt.</div>';
 }
 function renderCosts(){
  const fc=$('#fc'),fy=$('#fy');
@@ -520,19 +557,20 @@ function renderKm(R){
   {l:'Hochrechnung pro Jahr',v:'≈ '+n0(R.kmYear)+' km',s:'aus bisherigem Verlauf'},
   {l:'Ø Verbrauch',v:R.cons?n2(R.cons,1)+' l/100 km':'–',s:R.cons?'aus Tankeinträgen':'Tanken mit Liter + km eintragen'}
  ].map(x=>`<div class="kpi"><div class="l">${esc(x.l)}</div><div class="v num" style="font-size:24px">${esc(x.v)}</div><div class="s">${esc(x.s)}</div></div>`).join('');
- const L=[...S.kms].sort((a,b)=>a.date<b.date?1:-1);
- $('#kmlist').innerHTML=L.map(k=>`<button class="it" data-km="${esc(k.id)}"><span class="c" style="background:var(--acc)"></span><span><span class="d" style="display:block">${n0(k.km)} km</span><span class="m">${esc(fd(k.date))}${k.note?' · '+esc(k.note):''}</span></span><span></span></button>`).join('')||'<div class="empty">Noch keine Einträge</div>';
+ const L=kmReadings().reverse(),SRC={km:'km-Eintrag',cost:'aus Kosten',sale:'Verkauf',start:'Übergabe'};
+ $('#kmlist').innerHTML=L.map(k=>{const attr=k.src==='km'?`data-km="${esc(k.id)}"`:k.src==='cost'?`data-id="${esc(k.id)}"`:k.src==='sale'?'data-go="finanzen"':'data-go="mehr"';
+  return `<button class="it" ${attr}><span class="c" style="background:${k.src==='km'?'var(--acc)':k.src==='cost'?'var(--vio)':'#7d8799'}"></span><span><span class="d" style="display:block">${n0(k.km)} km</span><span class="m">${esc(fd(k.date))}${k.note?' · '+esc(k.note):''}</span></span><span class="badge">${SRC[k.src]}</span></button>`}).join('')||'<div class="empty">Noch keine Einträge</div>';
  drawKm();
 }
 function drawKm(){
  const box=$('#kmchart');if(!box||!box.clientWidth)return;
- const P=[{d:S.car.handover,km:+S.car.startKm},...S.kms.map(k=>({d:k.date,km:+k.km}))].sort((a,b)=>a.d<b.d?-1:1);
+ const P=kmReadings().map(r=>({d:r.date,km:r.km}));const R0=calc(),est=kmToday(R0),E=est?{d:iso(today()),km:est}:null;
  const W=box.clientWidth,H=box.clientHeight,pl=W<520?8:56,pr=12,pt=12,pb=26;
- const t0=+pd(P[0].d),t1=Math.max(+pd(P[P.length-1].d),t0+DAY),k0=Math.min(...P.map(p=>p.km)),k1=Math.max(...P.map(p=>p.km),k0+1);
+ const t0=+pd(P[0].d),t1=Math.max(+pd((E||P[P.length-1]).d),t0+DAY),k0=Math.min(...P.map(p=>p.km)),k1=Math.max(...P.map(p=>p.km),E?E.km:0,k0+1);
  const X=d=>pl+(+pd(d)-t0)/(t1-t0)*(W-pl-pr),Y=k=>pt+(1-(k-k0)/(k1-k0))*(H-pt-pb);
  const line=P.map((p,i)=>(i?'L':'M')+X(p.d).toFixed(1)+','+Y(p.km).toFixed(1)).join('');
  let ticks='';if(W>=520)for(let i=0;i<=3;i++){const k=k0+(k1-k0)*i/3;ticks+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(k)}" y2="${Y(k)}" stroke="#232a38"/><text x="${pl-8}" y="${Y(k)+4}" text-anchor="end" fill="#9aa3b5" font-size="12">${n0(k)}</text>`}
- box.innerHTML=`<svg width="${W}" height="${H}"><defs><linearGradient id="kg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3fd8cb" stop-opacity=".35"/><stop offset="1" stop-color="#3fd8cb" stop-opacity="0"/></linearGradient></defs>${ticks}<path d="${line}L${X(P[P.length-1].d)},${H-pb}L${X(P[0].d)},${H-pb}Z" fill="url(#kg)"/><path d="${line}" fill="none" stroke="#3fd8cb" stroke-width="2.5"/>${P.map(p=>`<circle cx="${X(p.d)}" cy="${Y(p.km)}" r="4" fill="#07080c" stroke="#3fd8cb" stroke-width="2"/>`).join('')}<text x="${pl}" y="${H-6}" fill="#9aa3b5" font-size="12">${fm(P[0].d)}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" fill="#9aa3b5" font-size="12">${fm(P[P.length-1].d)}</text></svg>`;
+ box.innerHTML=`<svg width="${W}" height="${H}"><defs><linearGradient id="kg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3fd8cb" stop-opacity=".35"/><stop offset="1" stop-color="#3fd8cb" stop-opacity="0"/></linearGradient></defs>${ticks}<path d="${line}L${X(P[P.length-1].d)},${H-pb}L${X(P[0].d)},${H-pb}Z" fill="url(#kg)"/><path d="${line}" fill="none" stroke="#3fd8cb" stroke-width="2.5"/>${E?`<path d="M${X(P[P.length-1].d)},${Y(P[P.length-1].km)}L${X(E.d)},${Y(E.km)}" stroke="#9b7bff" stroke-width="2" stroke-dasharray="5 5" fill="none"/><circle cx="${X(E.d)}" cy="${Y(E.km)}" r="4" fill="#07080c" stroke="#9b7bff" stroke-width="2"><title>heute geschätzt ≈ ${n0(E.km)} km</title></circle>`:''}${P.map(p=>`<circle cx="${X(p.d)}" cy="${Y(p.km)}" r="4" fill="#07080c" stroke="#3fd8cb" stroke-width="2"><title>${fd(p.d)}: ${n0(p.km)} km</title></circle>`).join('')}<text x="${pl}" y="${H-6}" fill="#9aa3b5" font-size="12">${fm(P[0].d)}</text><text x="${W-pr}" y="${H-6}" text-anchor="end" fill="#9aa3b5" font-size="12">${E?'heute (geschätzt)':fm(P[P.length-1].d)}</text></svg>`;
 }
 const kmRO=new ResizeObserver(()=>drawKm());kmRO.observe($('#kmchart'));
 function renderFin(R){
@@ -572,14 +610,20 @@ function syncCostForm(){const f=$('#costForm'),cat=f.elements.cat.value;
  $$('#costForm .pr').forEach(e=>e.classList.toggle('hide',!CATS[cat].p));
  $$('#costForm .wa').forEach(e=>e.classList.toggle('hide',!['reparatur','wartung'].includes(cat)));}
 $('#catSel').addEventListener('change',syncCostForm);
-function openCost(id){const f=$('#costForm');f.reset();editId=id||null;const c=id?S.costs.find(x=>x.id===id):null;
+$('#costForm').elements.desc.addEventListener('change',()=>{const f=$('#costForm');if(editId)return;const v=f.elements.desc.value.trim().toLowerCase();
+ const m=[...S.costs].reverse().find(x=>x.desc.toLowerCase()===v);if(m){f.elements.cat.value=m.cat;f.elements.amount.placeholder='zuletzt '+n2(m.amount)+' €';syncCostForm()}});
+function openCost(id,pre){const f=$('#costForm');f.reset();editId=id||null;const c=id?S.costs.find(x=>x.id===id):null;
+ const ds=[...new Set(S.costs.map(x=>x.desc))];$('#descList').innerHTML=ds.map(d=>`<option value="${esc(d)}">`).join('');
+ f.elements.km.placeholder='aktuell '+n0(calc().last.km);f.elements.amount.placeholder='';
  $('#costTitle').textContent=c?'Eintrag bearbeiten':'Kosten eintragen';$('#costDel').classList.toggle('hide',!c);
- const v=c||{cat:'wartung',date:iso(today()),km:'',desc:'',amount:''};
+ const v=c||pre||{cat:'wartung',date:iso(today()),km:'',desc:'',amount:''};
  for(const k of ['cat','date','km','desc','amount','from','to','liters','note'])f.elements[k].value=v[k]??'';
  f.elements.warranty.checked=!!v.warranty;f.elements.full.checked=v.full!==false;syncCostForm();$('#dCost').showModal()}
 $('#costForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target,g=k=>f.elements[k].value;
  const o={cat:g('cat'),date:g('date'),desc:g('desc').trim(),amount:Math.round(parseFloat(g('amount')||0)*100)/100,km:g('km')?parseInt(g('km')):null,note:g('note').trim()};
  if(CATS[o.cat].p&&g('from')&&g('to')){o.from=g('from');o.to=g('to')}
+ else if(['versicherung','steuer'].includes(o.cat)){o.from=g('from')||o.date;o.to=g('to')||addYear(o.from)}
+ if(o.km){const er=kmCheck(o.date,o.km,editId);if(er)return toast('km-Stand passt nicht: '+er)}
  if(o.cat==='kraftstoff'&&g('liters')){o.liters=parseFloat(g('liters'));o.full=f.elements.full.checked}
  if(f.elements.warranty.checked)o.warranty=true;
  if(editId){const i=S.costs.findIndex(x=>x.id===editId);S.costs[i]=Object.assign({id:editId},o)}else S.costs.push(Object.assign({id:uid()},o));
@@ -588,26 +632,33 @@ $('#costDel').addEventListener('click',()=>{const i=S.costs.findIndex(x=>x.id===
  toast('Eintrag gelöscht',()=>{S.costs.splice(i,0,c);save();render()})});
 let kmEdit=null;
 function openKm(id){const f=$('#kmForm');f.reset();kmEdit=id||null;const k=id?S.kms.find(x=>x.id===id):{date:iso(today()),km:'',note:''};
- for(const x of ['date','km','note'])f.elements[x].value=k[x]??'';$('#kmDel').classList.toggle('hide',!id);$('#dKm').showModal()}
+ for(const x of ['date','km','note'])f.elements[x].value=k[x]??'';const R=calc(),est=kmToday(R);f.elements.km.placeholder=est?'≈ '+n0(est)+' (geschätzt)':'aktuell '+n0(R.last.km);
+ $('#kmDel').classList.toggle('hide',!id);$('#dKm').showModal()}
 $('#kmForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o={date:f.elements.date.value,km:parseInt(f.elements.km.value),note:f.elements.note.value.trim()};
- if(!(o.km>=+S.car.startKm))return toast('km-Stand liegt unter dem Stand bei Übergabe ('+n0(S.car.startKm)+' km)');
- if(kmEdit){const i=S.kms.findIndex(x=>x.id===kmEdit);S.kms[i]=Object.assign({id:kmEdit},o)}else S.kms.push(Object.assign({id:uid()},o));save();$('#dKm').close();render();toast('Kilometerstand gespeichert')});
+ const er=kmCheck(o.date,o.km,kmEdit);if(er)return toast(er);
+ if(kmEdit){const i=S.kms.findIndex(x=>x.id===kmEdit);S.kms[i]=Object.assign({id:kmEdit},o)}else setKm(o.date,o.km,o.note);save();$('#dKm').close();render();toast('Kilometerstand gespeichert – Übersicht und Grafik aktualisiert')});
 $('#kmDel').addEventListener('click',()=>{const i=S.kms.findIndex(x=>x.id===kmEdit);if(i<0)return;const [k]=S.kms.splice(i,1);save();$('#dKm').close();render();toast('Gelöscht',()=>{S.kms.splice(i,0,k);save();render()})});
 $('#qkmBtn').addEventListener('click',()=>{const v=parseInt($('#qkm').value);if(!(v>0))return toast('Bitte km-Stand eingeben');
- const R=calc();if(v<R.last.km)return toast('Stand ist kleiner als der letzte ('+n0(R.last.km)+' km)');
- const td=iso(today()),ex=S.kms.find(k=>k.date===td);if(ex)ex.km=v;else S.kms.push({id:uid(),date:td,km:v,note:''});$('#qkm').value='';save();render();toast('Kilometerstand aktualisiert')});
+ const td=iso(today()),ex=S.kms.find(k=>k.date===td),er=kmCheck(td,v,ex&&ex.id);if(er)return toast(er);
+ setKm(td,v);$('#qkm').value='';save();render();toast('Kilometerstand gespeichert – auch unter „Kilometer“ übernommen')});
+$('#qkm').addEventListener('keydown',e=>{if(e.key==='Enter')$('#qkmBtn').click()});
 document.addEventListener('click',e=>{
  const it=e.target.closest('[data-id]');if(it)return openCost(it.dataset.id);
  const km=e.target.closest('[data-km]');if(km)return openKm(km.dataset.km);
+ const go=e.target.closest('[data-go]');if(go){location.hash=go.dataset.go;return}
  const xd=e.target.closest('[data-xdel]');if(xd){S.extra=S.extra.filter(x=>x.id!==xd.dataset.xdel);save();render();return}
  const pm=e.target.closest('#pieMode button');if(pm){S.ui.pie=pm.dataset.m;save();render();return}
  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+ if(act==='renew'){const c=S.costs.find(x=>x.id===a.dataset.ref);if(!c)return;const next=c.to||addYear(c.date),y=+next.slice(0,4);
+  openCost(null,{cat:c.cat,date:next,desc:c.desc.replace(/\d{4}\/\d{2}/,y+'/'+String(y+1).slice(2)).replace(/\b(20\d\d)\b(?!\/)/,String(y)),amount:c.amount,from:next,to:addYear(next),km:''});return}
  if(act==='add')openCost();else if(act==='addkm')openKm();else if(act==='pdf')makePDF();else if(act==='csv')csvCosts();else if(act==='csvkm')csvKm();else if(act==='backup')backup();
  else if(act==='reset')ask('Auf Excel-Stand zurücksetzen?','Alle eigenen Einträge werden durch die Werte aus deiner Excel-Tabelle (Stand 04.12.2026) ersetzt. Vorher am besten eine Sicherung exportieren.').then(ok=>{if(ok){S=SEED();save();render();toast('Zurückgesetzt')}});
 });
 ['#fq','#fc','#fy'].forEach(s=>$(s).addEventListener('input',renderCosts));
 $('#exAdd').addEventListener('click',()=>{const a=parseFloat($('#exAmt').value),d=$('#exDate').value||iso(today());if(!(a>0))return toast('Betrag eingeben');S.extra.push({id:uid(),date:d,amount:a});$('#exAmt').value='';save();render();toast('Sondertilgung erfasst')});
+$('#saleForm').elements.status.addEventListener('change',()=>{const f=$('#saleForm');if(f.elements.status.value==='sold'){if(!f.elements.date.value)f.elements.date.value=iso(today());if(!f.elements.km.value){const R=calc();f.elements.km.value=kmToday(R)||R.last.km}}});
 $('#saleForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target;for(const k of ['status','date','km','price','buyer','note'])S.sale[k]=f.elements[k].value;
+ if(S.sale.status==='sold'&&S.sale.km&&S.sale.date){const er=kmCheck(S.sale.date,+S.sale.km,'sale');if(er){S.sale.status='plan';return toast('Verkaufs-km: '+er)}}
  if(S.sale.status==='open'){S.sale.price='';}save();render();toast('Verkaufsdaten gespeichert')});
 $('#carForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target;for(const k in S.car)if(f.elements[k]){const el=f.elements[k];S.car[k]=el.type==='number'?(el.value===''?'':parseFloat(el.value)):el.value}
  save();render();renderMore();toast('Fahrzeugdaten gespeichert')});
@@ -636,7 +687,7 @@ function csvKm(){
  const rows=[['Datum','Kilometerstand','Notiz'],...[...S.kms].sort((a,b)=>a.date<b.date?-1:1).map(k=>[fd(k.date),k.km,k.note||''])];
  deliver(new Blob(['﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),`BlackPearl_Kilometer_${stamp()}.csv`);
 }
-function backup(){deliver(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),`BlackPearl_Sicherung_${stamp()}.json`)}
+function backup(){S.ui.lastBackup=iso(today());save();setTimeout(render,50);deliver(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),`BlackPearl_Sicherung_${stamp()}.json`)}
 function loadJsPDF(){return new Promise((res,rej)=>{if(window.jspdf)return res(window.jspdf);
  const add=(src,next)=>{const s=document.createElement('script');s.src=src;s.onload=()=>window.jspdf?res(window.jspdf):next();s.onerror=next;document.head.appendChild(s)};
  add('jspdf.umd.min.js',()=>add('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js',()=>rej(new Error('jsPDF'))))})}
