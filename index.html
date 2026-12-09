@@ -346,6 +346,7 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
  </div>
  <div class="act"><button class="btn bad" type="button" id="kmDel">Löschen</button><div><button class="btn" type="button" data-close>Abbrechen</button><button class="btn pri" type="submit">Speichern</button></div></div>
 </form></dialog>
+<dialog id="dChoose"><div class="dlg"><h3>Schon eine Datensicherung?</h3><p class="mut" style="margin:0">Hast du bereits eine Sicherung (.json), zum Beispiel aus einer früheren Version oder von einem anderen Gerät? Dann spiel sie <b>jetzt vor dem Verbinden</b> ein. Sie wird danach automatisch nach Google Drive hochgeladen und auf dem anderen Gerät übernommen.</p><div class="act" style="flex-direction:column;align-items:stretch"><button class="btn pri" id="chImp">Sicherung einspielen und verbinden</button><button class="btn" id="chGo">Ohne Sicherung verbinden</button><button class="btn" id="chNo" style="border-color:transparent">Abbrechen</button></div><input type="file" id="impPre" accept=".json,application/json" hidden></div></dialog>
 <dialog id="dAsk"><div class="dlg"><h3 id="askT"></h3><p class="mut" id="askM" style="margin:0"></p><div class="act"><div><button class="btn" id="askNo">Abbrechen</button><button class="btn pri" id="askYes">OK</button></div></div></div></dialog>
 <div id="toast" role="status"><span id="toastT"></span><button id="toastU" class="hide">Rückgängig</button></div>
 
@@ -672,7 +673,7 @@ $('#saleForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target
 $('#carForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target;for(const k in S.car)if(f.elements[k]){const el=f.elements[k];S.car[k]=el.type==='number'?(el.value===''?'':parseFloat(el.value)):el.value}
  save();render();renderMore();toast('Fahrzeugdaten gespeichert')});
 $('#imp').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const j=JSON.parse(await file.text());if(!j.car||!Array.isArray(j.costs))throw 0;
- if(await ask('Sicherung einspielen?',`${j.costs.length} Kosteneinträge aus „${file.name}“ ersetzen die aktuellen Daten.`)){S=Object.assign(SEED(),j,{gd:S.gd,del:S.del||{}});S.car=Object.assign(SEED().car,j.car);S.sale=Object.assign(SEED().sale,j.sale||{});S.extra=j.extra||[];S.kms=j.kms||[];save();render();toast('Sicherung eingespielt')}}catch(err){toast('Datei ist keine gültige Sicherung')}e.target.value=''});
+ if(await ask('Sicherung einspielen?',`${j.costs.length} Kosteneinträge aus „${file.name}“ ersetzen die aktuellen Daten.`)){applyBackup(j);save();render();toast('Sicherung eingespielt')}}catch(err){toast('Datei ist keine gültige Sicherung')}e.target.value=''});
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
 /* ================= Export ================= */
@@ -809,7 +810,7 @@ async function gdPut(u8,id){
  if(id)return (await gdFetch(GUP+'/'+id+'?uploadType=media&fields=id',{method:'PATCH',headers:{'Content-Type':'application/octet-stream'},body:u8})).json();
  const b='bp'+Math.random().toString(36).slice(2),body=new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:GFILE,parents:['appDataFolder']})+'\r\n--'+b+'\r\nContent-Type: application/octet-stream\r\n\r\n',u8,'\r\n--'+b+'--\r\n']);
  return (await gdFetch(GUP+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json()}
-const gdStrip=o=>{const c=JSON.parse(JSON.stringify(o));delete c.gd;delete c.ui;delete c.edited;return c};
+const gdStrip=o=>{const c=JSON.parse(JSON.stringify(o));delete c.gd;delete c.ui;delete c.edited;delete c.fresh;delete c.preImp;return c};
 async function gdSync(manual){
  if(!gdOn())return;
  if(!gdTokLoad()){GD.err=GD.err||'need';gdStat();if(manual)gdAuth(false);return}
@@ -822,12 +823,13 @@ async function gdSync(manual){
   if(meta)remote=JSON.parse(new TextDecoder().decode(await gdDec(await gdGet(meta.id))));
   let mode='merge';
   if(remote&&ls('gd_synced')!=='1'){ // erster Abgleich dieses Geräts
-   if(!S.edited)mode='take';
+   if(S.preImp)mode='merge';
+   else if(S.fresh&&!S.edited)mode='take';
    else mode=await ask('Daten vom anderen Gerät übernehmen?','In Google Drive liegen schon Black-Pearl-Daten. „OK“ ersetzt die Daten auf diesem Gerät durch die aus Google Drive. „Abbrechen“ führt beide zusammen (Einträge können dann doppelt vorkommen).')?'take':'merge'}
   const local=JSON.parse(JSON.stringify(S)),M=!remote?local:mode==='take'?Object.assign(remote,{ui:local.ui,gd:local.gd,edited:true}):gdMerge(local,remote),mj=JSON.stringify(gdStrip(M));
   if(mj!==JSON.stringify(gdStrip(local))){const open=[...document.querySelectorAll('dialog')].some(d=>d.open);S=M;GD.snap=null;gdTrack();await DB.put(S);if(!open)render();GD.info='Neue Daten vom anderen Gerät übernommen'}
   if(!remote||mj!==JSON.stringify(gdStrip(remote)))await gdPut(await gdEnc(new TextEncoder().encode(JSON.stringify(gdStrip(S)))),meta&&meta.id);
-  GD.last=Date.now();ls('gd_last',String(GD.last));ls('gd_synced','1');if(GD.info==='Abgleich läuft …')GD.info='';if(manual)toast('Abgleich fertig');
+  GD.last=Date.now();ls('gd_last',String(GD.last));ls('gd_synced','1');if(S.preImp){delete S.preImp;DB.put(S)}if(GD.info==='Abgleich läuft …')GD.info='';if(manual)toast('Abgleich fertig');
  }catch(e){GD.info='';GD.err=e&&e.code==='auth'?'need':e&&e.code==='pw'?'Das Abgleich-Passwort passt nicht zu den Daten in Google Drive.':e&&e.code==='fmt'?'Unbekanntes Datenformat in Google Drive.':e&&e.code==='http'?'Google Drive antwortet nicht (Fehler '+e.status+'). Neuer Versuch folgt.':'Abgleich fehlgeschlagen. Neuer Versuch folgt.';
   if(GD.err!=='need'&&!(e&&(e.code==='pw'||e.code==='fmt'))){clearTimeout(GD.tm);GD.tm=setTimeout(()=>gdSync(),60000)}}
  GD.busy=false;gdStat();if(GD.again){GD.again=false;gdKick(1500)}
@@ -851,7 +853,16 @@ function gdCard(){const box=$('#gdbox');if(!box)return;
  $('#gdForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,cid=f.elements.cid.value.replace(/\s+/g,''),pw=f.elements.pw.value;
   if(!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(cid))return toast('Die Client-ID endet auf .apps.googleusercontent.com – bitte prüfen');
   if(pw.length<10)return toast('Abgleich-Passwort: mindestens 10 Zeichen');
+  const ch=await chooseBackup();if(!ch)return;
+  if(ch==='imp'){const j=await pickBackup();if(j===null)return toast('Keine Datei gewählt – Verbinden abgebrochen');if(j===false)return toast('Datei ist keine gültige Sicherung – Verbinden abgebrochen');
+   applyBackup(j);S.fresh=false;S.edited=true;S.preImp=true;GD.snap=null;gdTrack();await DB.put(S);render();toast('Sicherung eingespielt – jetzt wird mit Google verbunden')}
   ls('gd_cid',cid);ls('gd_on','1');S.gd={pw};GD.keys={};GD.salt=null;GD.err='';await DB.put(S);gdAuth(false)})}
+
+// Vor dem Verbinden: vorhandene JSON-Sicherung zuerst einspielen?
+const chooseBackup=()=>new Promise(res=>{const d=$('#dChoose');d.showModal();const done=v=>{d.close();res(v)};$('#chImp').onclick=()=>done('imp');$('#chGo').onclick=()=>done('go');$('#chNo').onclick=()=>done(null);d.oncancel=()=>res(null)});
+const pickBackup=()=>new Promise(res=>{const i=$('#impPre');i.value='';let fin=false;const end=v=>{if(fin)return;fin=true;res(v)};
+ i.onchange=async()=>{const f=i.files[0];if(!f)return end(null);try{const j=JSON.parse(await f.text());end(j&&j.car&&Array.isArray(j.costs)?j:false)}catch(e){end(false)}};i.oncancel=()=>end(null);i.click()});
+function applyBackup(j){S=Object.assign(SEED(),j,{gd:S.gd,del:S.del||{},edited:true});S.car=Object.assign(SEED().car,j.car);S.sale=Object.assign(SEED().sale,j.sale||{});S.extra=j.extra||[];S.kms=j.kms||[];delete S.fresh}
 async function gdOff(){if(!await ask('Abgleich ausschalten?','Auf diesem Gerät wird nicht mehr abgeglichen. Die Daten auf dem Gerät bleiben erhalten.'))return;ls('gd_on',null);gdTokClear();S.gd=null;save();gdCard();gdStat()}
 async function gdWipe(){if(!gdTokLoad())return toast('Bitte zuerst mit Google verbinden');
  if(!await ask('Abgleich-Daten in Google Drive löschen?','Die verschlüsselte Black-Pearl-Datei im App-Ordner wird gelöscht. Die Daten auf den Geräten bleiben erhalten.'))return;
@@ -862,7 +873,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ================= Start ================= */
 (async()=>{
  await DB.open();S=await DB.get();
- if(!S||!S.car){S=SEED();await DB.put(S)}
+ if(!S||!S.car){S=SEED();S.fresh=true;await DB.put(S)}
  S=Object.assign(SEED(),S);S.car=Object.assign(SEED().car,S.car);S.ui=S.ui||{pie:'all'};S.del=S.del||{};
  try{if(navigator.storage&&navigator.storage.persist)persisted=await navigator.storage.persist()}catch(e){}
  gdTrack();render();gdStat();
