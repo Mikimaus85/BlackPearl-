@@ -370,7 +370,7 @@ const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const C=(d,km,cat,desc,amount,x)=>Object.assign({id:'s-'+d+'-'+desc.replace(/[^A-Za-z0-9]/g,'').slice(0,18),date:d,km:km||null,cat,desc,amount},x||{});
 const SEED=()=>({v:1,
  car:{name:'Black Pearl',owner:'Familie Bojanic',model:'Škoda Octavia 4x4 Black Edition',ps:190,built:'2023-12',ez:'2025-02-26',handover:'2025-06-06',startKm:6252,plate:'OF-SL 369',
-  price:33500,loan:20000,rate:275,loanStart:'2025-07-01',valueMode:'loan',hu:'',serviceMonths:12,serviceKm:15000,nextService:'',nextServiceKm:''},
+  price:33500,loan:20000,rate:275,loanStart:'2025-06-15',valueMode:'loan',hu:'',serviceMonths:12,serviceKm:15000,nextService:'',nextServiceKm:''},
  costs:[
   C('2025-06-06',6252,'reifen','Komplettreifen Winter',1250),
   C('2025-06-06',6252,'garantie','Garantieverlängerung Premium (5 Jahre)',1471.46,{from:'2025-05-23',to:'2030-02-25'}),
@@ -477,6 +477,7 @@ function calc(){
  // Darlehen
  const ls=pd(car.loanStart);let nRates=0;
  if(ls&&car.rate>0){let d=new Date(ls);while(d<=t&&nRates*car.rate<car.loan){nRates++;d=new Date(ls.getFullYear(),ls.getMonth()+nRates,ls.getDate())}}
+ const lastRate=ls&&nRates?new Date(ls.getFullYear(),ls.getMonth()+nRates-1,ls.getDate()):null,nextRate=ls&&car.rate>0?new Date(ls.getFullYear(),ls.getMonth()+nRates,ls.getDate()):null;
  const extraSum=S.extra.reduce((a,e)=>a+(pd(e.date)<=t?+e.amount:0),0);
  const paid=Math.min(+car.loan,nRates*car.rate+extraSum),rest=Math.max(0,car.loan-paid);
  const restRates=car.rate>0?Math.ceil(rest/car.rate-1e-9):0;
@@ -489,7 +490,7 @@ function calc(){
  const full=run+value;
  return {byCat,run,runB,runI,consB,consAll,value,full,last,driven,months,monthsKm,
   perKmB:driven>0?consB/driven:0,perKmAll:driven>0?consAll/driven:0,perMonth:consAll/months,perMonthB:consB/months,
-  kmYear:driven/monthsKm*12,nRates,paid,rest,restRates,payoff:rest>0?payoff:null,extraSum,cons,sold,sp,
+  kmYear:driven/monthsKm*12,nRates,lastRate,nextRate,paid,rest,restRates,payoff:rest>0?payoff:null,extraSum,cons,sold,sp,
   net:sp!=null?full-sp:null,loss:sp!=null?(+car.price)-sp:null,
   perKmTotal:sp!=null&&driven>0?(full-sp)/driven:null,perMonthTotal:sp!=null?(full-sp)/months:null};
 }
@@ -517,7 +518,7 @@ function renderOverview(R){
   {l:'Kosten pro km',v:eur(R.perKmB).replace(/\s/,' '),s:`Betrieb, auf ${n0(R.driven)} gefahrene km`},
   {l:'Kosten pro Monat',v:eur(R.perMonth),s:`seit Übergabe · ${n2(R.months,1)} Monate`},
   {l:'Laufende Kosten',v:eur(R.run),s:`davon Zubehör/Garantie ${eur(R.runI)}`},
-  {l:'Darlehen offen',v:eur(R.rest),s:R.rest>0?`${R.restRates} Raten à ${eur(c.rate)}`:'komplett getilgt'}
+  {l:'Darlehen offen',v:eur(R.rest),s:R.rest>0?(R.lastRate&&+R.lastRate===+today()?`heute ${eur(c.rate)} getilgt · `:'')+`noch ${R.restRates} × ${eur(c.rate)}`+(R.nextRate?`, nächste am ${fd(iso(R.nextRate))}`:''):'komplett getilgt'}
  ];
  if(R.sp!=null)k.push({l:R.sold?'Netto-Kosten pro km (nach Verkauf)':'Netto-Kosten pro km (Prognose)',v:eur(R.perKmTotal),s:`inkl. Wertverlust ${eur(R.loss)}`});
  $('#kpis').innerHTML=k.map(x=>`<div class="kpi${x.big?' big':''}"><div class="l">${esc(x.l)}</div><div class="v num">${esc(x.v)}</div><div class="s">${esc(x.s)}</div></div>`).join('');
@@ -587,8 +588,9 @@ function renderFin(R){
  $('#buy').innerHTML=`<dt>Kaufpreis brutto</dt><dd>${eur(c.price)}</dd><dt>Privatdarlehen (Familie)</dt><dd>${eur(c.loan)}</dd><dt>Geschenkt bekommen</dt><dd>${eur(gift)}</dd><dt>In Statistik als Fahrzeugwert</dt><dd>${eur(R.value)}</dd><dt>Übergabe</dt><dd>${fd(c.handover)} · ${n0(c.startKm)} km</dd><dt>Erstzulassung / Baujahr</dt><dd>${fd(c.ez)} / ${fm(c.built+'-01')}</dd>`;
  const pct=c.loan>0?R.paid/c.loan*100:100;
  $('#loanBar').style.width=pct+'%';$('#loanBadge').textContent=n2(pct,0)+' % getilgt';$('#loanBadge').classList.toggle('ok',R.rest<=0);
- $('#loanTxt').textContent=`Zinsfrei, ${eur(c.rate)} monatlich ab ${fd(c.loanStart)}. Raten werden automatisch bis heute gezählt.`;
- $('#loan').innerHTML=`<dt>Darlehen</dt><dd>${eur(c.loan)}</dd><dt>Gezahlte Raten</dt><dd>${R.nRates} × ${eur(c.rate)}</dd><dt>Sondertilgungen</dt><dd>${eur(R.extraSum)}</dd><dt class="tot">Restschuld</dt><dd class="tot">${eur(R.rest)}</dd><dt>Noch offene Raten</dt><dd>${R.restRates}</dd><dt>Voraussichtlich getilgt</dt><dd>${R.payoff?fm(iso(R.payoff)):'erledigt'}</dd>`;
+ const rd=pd(c.loanStart);
+ $('#loanTxt').textContent=`Zinsfrei, ${eur(c.rate)}`+(rd?` jeweils am ${rd.getDate()}. des Monats ab ${fd(c.loanStart)}.`:' monatlich.')+(R.lastRate?` Zuletzt abgezogen am ${fd(iso(R.lastRate))}${+R.lastRate===+today()?' (heute)':''}.`:'')+(R.rest>0&&R.nextRate?` Nächste Rate am ${fd(iso(R.nextRate))}, danach Restschuld ${eur(Math.max(0,R.rest-c.rate))}.`:'');
+ $('#loan').innerHTML=`<dt>Darlehen</dt><dd>${eur(c.loan)}</dd><dt>Gezahlte Raten</dt><dd>${R.nRates} × ${eur(c.rate)}</dd><dt>Nächste Rate</dt><dd>${R.rest>0&&R.nextRate?fd(iso(R.nextRate)):'–'}</dd><dt>Sondertilgungen</dt><dd>${eur(R.extraSum)}</dd><dt class="tot">Restschuld</dt><dd class="tot">${eur(R.rest)}</dd><dt>Noch offene Raten</dt><dd>${R.restRates}</dd><dt>Voraussichtlich getilgt</dt><dd>${R.payoff?fm(iso(R.payoff)):'erledigt'}</dd>`;
  $('#extraList').innerHTML=S.extra.map(e=>`<div class="note" style="justify-content:space-between;align-items:center"><span>${fd(e.date)} · <b class="num">${eur(e.amount)}</b></span><button class="btn bad" data-xdel="${esc(e.id)}" style="min-height:36px;padding:6px 10px">Entfernen</button></div>`).join('')||'<div class="small mut">Keine</div>';
  const f=$('#saleForm');for(const k of ['status','date','km','price','buyer','note'])f.elements[k].value=S.sale[k]??'';
  $('#saleBadge').textContent={open:'offen',plan:'Prognose',sold:'verkauft'}[S.sale.status];$('#saleBadge').classList.toggle('ok',S.sale.status==='sold');
@@ -875,6 +877,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
  await DB.open();S=await DB.get();
  if(!S||!S.car){S=SEED();S.fresh=true;await DB.put(S)}
  S=Object.assign(SEED(),S);S.car=Object.assign(SEED().car,S.car);S.ui=S.ui||{pie:'all'};S.del=S.del||{};
+ if(!S.ui.rate0615){S.ui.rate0615=1;S.ui.rate15=1;S.car.loanStart='2025-06-15';S.car._u=Date.now();await DB.put(S)}
  try{if(navigator.storage&&navigator.storage.persist)persisted=await navigator.storage.persist()}catch(e){}
  gdTrack();render();gdStat();
  if(gdOn()){if(gdTokLoad())setTimeout(()=>gdSync(),600);else if(navigator.onLine&&!GD.err&&!ss('gd_tried')&&ls('gd_on')==='1')gdAuth(true);else{GD.err=GD.err||'need';gdStat()}}
